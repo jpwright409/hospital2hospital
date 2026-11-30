@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
+import {SuppliesBackdrop} from "./supplies-backdrop";
 
 export type PreviewListing={id:string;name:string;manufacturer:string;catalogNumber:string;priceUsd:number;quantityUnit:string;negotiable:boolean;location:string;photoUrl:string|null};
 function PreviewPhoto({listing}:{listing:PreviewListing}){
@@ -45,7 +46,7 @@ export function WelcomeMarketplace(){
  },[paused,reduced,items.length]);
  return <div className="welcome-showcase" id="what-is-h2h">
   <p className="welcome-mission">Hospital2Hospital connects hospitals and surgery centers to share surplus surgical supplies and equipment, reduce waste, and lower costs.</p>
-  <section className="welcome-listings" aria-labelledby="welcome-listings-title">
+  <section className="welcome-listings photo-page" aria-labelledby="welcome-listings-title"><SuppliesBackdrop/>
    <div className="welcome-section-heading"><h2 id="welcome-listings-title">A look inside the marketplace</h2>{items.length>1&&!reduced&&<button className="button secondary" type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?'Resume scrolling':'Pause scrolling'}</button>}</div>
    {loading?<p className="welcome-preview-state" role="status">Loading marketplace listings…</p>:error?<div className="welcome-preview-state" role="status"><p>Listing previews are temporarily unavailable.</p><button type="button" className="button secondary" onClick={()=>{setLoading(true);setRetry(v=>v+1);}}>Try again</button></div>:!items.length?<p className="welcome-preview-state">New listings will appear here as approved facilities share inventory.</p>:<>
     <p className="welcome-scroll-hint">Scroll to explore current listings. Sign in to save items and connect with facilities.</p>

@@ -249,6 +249,29 @@
 .marketplace-intro .page-heading>.eyebrow,.marketplace-intro .page-heading>p{color:var(--navy)}
 .marketplace-resource-bar{width:100%;background:var(--chrome-background);border-bottom:1px solid var(--line)}
 .marketplace-resource-bar .marketplace-resource-links{justify-content:center;border-bottom:0;background:transparent;text-align:center}
+.supplies-backdrop{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.supplies-backdrop img{object-fit:cover;object-position:center 45%;opacity:.75}
+.supplies-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff80,#ffffffb3)}
+.supplies-backdrop-top{bottom:auto;height:400px;max-height:100%}
+.supplies-backdrop-top::after{background:linear-gradient(180deg,#ffffff80,var(--background))}
+.messaging-page{min-height:600px}
+.messaging-page .section-heading>div>p{color:var(--navy)}
+.welcome-listings .welcome-scroll-hint{color:var(--navy)}
+.marketplace-filter-rail{position:fixed;left:0;top:180px;z-index:200;display:flex;align-items:flex-start;filter:drop-shadow(0 6px 18px #073b5b22)}
+.filter-rail-tab{display:flex;align-items:center;gap:12px;flex-direction:column;width:42px;min-height:132px;padding:16px 8px;border:1px solid var(--primary);border-left:0;border-radius:0 8px 8px 0;background:var(--primary);color:var(--white);cursor:pointer;font-size:13px;font-weight:600}
+.filter-rail-tab span{writing-mode:vertical-rl;letter-spacing:1px}
+.filter-rail-tab:hover,.filter-rail-tab[aria-expanded=true]{background:var(--primary-hover)}
+.marketplace-filter-drawer{position:relative;width:340px;max-height:calc(100dvh - 204px);overflow-y:auto;overscroll-behavior:contain;padding:24px;background:var(--white);border:1px solid var(--line);border-radius:0 10px 10px 10px;color:var(--foreground)}
+.marketplace-filter-drawer h2{font-size:22px;padding-right:28px}
+.filter-close{position:absolute;top:12px;right:12px;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--navy);font-size:25px;cursor:pointer}
+.filter-close:hover{background:var(--soft)}
+.marketplace-filter-drawer .inventory-filter-grid{grid-template-columns:1fr;align-items:stretch;gap:18px;margin:24px 0}
+.marketplace-filter-drawer label{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.marketplace-filter-drawer .state-filter-options label{flex-direction:row;align-items:center}
+.marketplace-filter-drawer small{font-size:11px;line-height:1.6;color:var(--muted)}
+.marketplace-filter-drawer .profile-dialog-actions{position:sticky;bottom:-24px;background:var(--white);padding:16px 0 4px;border-top:1px solid var(--line);gap:10px;display:flex;flex-wrap:wrap}
+.marketplace-filter-drawer .profile-dialog-actions .button{padding:11px 14px;font-size:12px;min-height:40px}
+@media(min-width:1100px) and (hover:hover) and (pointer:fine){.marketplace-page>.page-section{width:min(1240px,calc(100% - 112px))}}
 .user-directory-search{margin:20px 0}.user-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.user-directory>.panel{min-width:0}.user-directory p{overflow-wrap:anywhere}.user-statuses{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.user-audit{margin-top:24px}.user-audit-entry{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}.user-audit-entry small{color:var(--muted);font-size:11px}
 @media(max-width:800px){.user-directory{grid-template-columns:1fr}}
 @media(max-width:600px){.facilitator-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
