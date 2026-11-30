@@ -254,7 +254,8 @@
 .supplies-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff80,#ffffffb3)}
 .supplies-backdrop-top{bottom:auto;height:400px;max-height:100%}
 .supplies-backdrop-top::after{background:linear-gradient(180deg,#ffffff80,var(--background))}
-.messaging-page{min-height:600px}
+.messaging-page,.dashboard-page{min-height:600px}
+.dashboard-page .page-heading>.eyebrow,.dashboard-page .page-heading>p{color:var(--navy)}
 .messaging-page .section-heading>div>p{color:var(--navy)}
 .welcome-listings .welcome-scroll-hint{color:var(--navy)}
 .marketplace-filter-rail{position:fixed;left:0;top:180px;z-index:200;display:flex;align-items:flex-start;filter:drop-shadow(0 6px 18px #073b5b22)}

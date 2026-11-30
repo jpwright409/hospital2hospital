@@ -1,3 +1,9 @@
+## November 29: My Facility shelves background (publication authorized)
+
+User requested surgery_supplies2 at the top of /dashboard and explicitly authorized publication. Dashboard page now wraps connected/demo content in a decorative photo surface, reusing the existing optimized public/backgrounds/surgery-supplies-2.webp. SuppliesBackdrop accepts a narrow shelves variant while preserving its existing default carousel/messaging image. Top photo uses the established 400px fade and darker heading/subtext; inventory data, capabilities, filtering and actions are untouched. No new asset, migration or setting required. Original source photos remain untouched/untracked.
+
+All 217 tests and lint passed. Local browser checked the exact photo, decorative semantics, 400px top bound and no overflow at 1440/390/320 using a static fictional dashboard layout fixture (no accounts/real inventory loaded or forms submitted). Temporary preview route removed before final production build. Artifacts ignored under .browser-test-brand/dashboard-photo-*. Final production build passed. Commit/push, then verify exact Vercel Production release and live asset/login protection. Authenticated live dashboard appearance remains owner verification.
+
 ## November 29: supplies backdrops and desktop marketplace filter rail (publication authorized)
 
 Used the fifth supplied image, src/lib/photos/surgery_supplies.jpeg, as an optimized 1920x1280 WebP in public/backgrounds/surgery-supplies.webp (87,696 bytes, metadata omitted). Reusable decorative SuppliesBackdrop adds it behind the anonymous landing carousel and, via a presentation-only inbox layout, the top of both /inbox and individual conversation views. Fade keeps messages/forms readable. Original photos remain untouched/untracked; no authentication, membership, message/offer or notification logic changed.
