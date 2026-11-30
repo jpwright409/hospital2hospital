@@ -256,6 +256,15 @@
 .supplies-backdrop-top::after{background:linear-gradient(180deg,#ffffff80,var(--background))}
 .messaging-page,.dashboard-page{min-height:600px}
 .dashboard-page .page-heading>.eyebrow,.dashboard-page .page-heading>p{color:var(--navy)}
+.seller-inventory-table .listing-row-actions{gap:8px;flex-wrap:wrap}
+.listing-row-actions .compact-action{margin:0}
+.listing-row-actions .listing-icon-action{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;min-height:32px;margin:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--primary);cursor:pointer;line-height:1}
+.listing-row-actions .listing-icon-action svg{width:18px;height:18px;flex:none}
+.listing-row-actions .listing-icon-action:hover{background:var(--mint);border-color:var(--primary);color:var(--primary-hover)}
+.listing-row-actions .listing-icon-action.danger{color:var(--danger)}
+.listing-row-actions .listing-icon-action.danger:hover{background:var(--danger-soft);border-color:var(--danger)}
+.listing-row-actions .listing-icon-action:disabled{opacity:.5;cursor:wait}
+@media(pointer:coarse){.listing-row-actions .listing-icon-action{width:40px;height:40px;min-height:40px}}
 .messaging-page .section-heading>div>p{color:var(--navy)}
 .welcome-listings .welcome-scroll-hint{color:var(--navy)}
 .marketplace-filter-rail{position:fixed;left:0;top:180px;z-index:200;display:flex;align-items:flex-start;filter:drop-shadow(0 6px 18px #073b5b22)}

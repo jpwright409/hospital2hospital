@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ActionForm } from "./account-forms";
+import {ListingActionIcon} from "./listing-action-icon";
 import { saveInventory, changeInventoryStatus, changeSavedListing, deleteInventory } from "@/app/inventory-actions";
 import { conditions, quantityUnits, procedures, type CatalogProduct, type InventoryListing } from "@/lib/inventory/types";
 export function SavedAction({id,saved}: {id: string; saved: boolean}) {
@@ -8,8 +9,8 @@ export function SavedAction({id,saved}: {id: string; saved: boolean}) {
     <input type="hidden" name="listing_id" value={id}/><input type="hidden" name="remove" value={saved ? "yes" : "no"}/>
   </ActionForm>;
 }
-export function StatusAction({listing,status}: {listing: InventoryListing; status: string}) {
-  return <ActionForm action={changeInventoryStatus} submit={status === "active" ? (listing.status === "draft" ? "Publish listing" : "Reactivate") : status === "sold" ? "Mark sold" : "Deactivate"} className="compact-action">
+export function StatusAction({listing,status,iconOnly=false}: {listing: InventoryListing; status: string;iconOnly?:boolean}) {
+  return <ActionForm action={changeInventoryStatus} submit={status === "active" ? (listing.status === "draft" ? "Publish listing" : "Reactivate") : status === "sold" ? "Mark sold" : "Deactivate"} submitIcon={iconOnly?<ListingActionIcon kind={status==="active"?"publish":status==="sold"?"sold":"pause"}/>:undefined} className="compact-action">
     <input type="hidden" name="listing_id" value={listing.id}/><input type="hidden" name="revision" value={listing.revision}/><input type="hidden" name="status" value={status}/>
   </ActionForm>;
 }
@@ -64,9 +65,9 @@ function DeleteConfirmation({listing,close,setPending}:{listing:InventoryListing
   <div className="delete-confirm-buttons"><button className="button delete-listing-trigger" type="submit" disabled={!confirmed || pending}>{pending ? "Deleting…" : "Delete listing"}</button><button ref={cancel} className="button secondary" type="button" disabled={pending} onClick={close}>Cancel</button></div>
  </form>;
 }
-export function DeleteAction({listing}:{listing:InventoryListing}) {
+export function DeleteAction({listing,iconOnly=false}:{listing:InventoryListing;iconOnly?:boolean}) {
  const dialog=useRef<HTMLDialogElement>(null);const [session,setSession]=useState(0);const pending=useRef(false);
- return <div className="delete-listing-action"><button type="button" className="button delete-listing-trigger" onClick={()=>{setSession(s=>s+1);dialog.current?.showModal();}}>Delete listing</button>
+ return <div className="delete-listing-action"><button type="button" className={`button delete-listing-trigger${iconOnly?" listing-icon-action danger":""}`} title={iconOnly?"Delete listing":undefined} aria-label={iconOnly?"Delete listing":undefined} onClick={()=>{setSession(s=>s+1);dialog.current?.showModal();}}>{iconOnly?<ListingActionIcon kind="delete"/>:"Delete listing"}</button>
  <dialog ref={dialog} className="delete-confirm-dialog" aria-label="Confirm listing deletion" onCancel={e=>{if(pending.current)e.preventDefault();}}>
   <DeleteConfirmation key={session} listing={listing} close={()=>dialog.current?.close()} setPending={value=>{pending.current=value;}}/>
  </dialog></div>;

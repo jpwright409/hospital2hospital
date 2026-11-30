@@ -6,9 +6,9 @@ import { Turnstile } from "./turnstile";
 import Link from "next/link";
 import { register, login, logout, forgotPassword, resendConfirmation, updatePassword, onboardFacility, selectFacility, reviewFacility, type ActionState } from "@/app/auth/actions";
 
-export function ActionForm({ action, children, submit, className = "", captcha = false }: {
+export function ActionForm({ action, children, submit, className = "", captcha = false,submitIcon }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
-  children?: ReactNode; submit: string; className?: string; captcha?: boolean;
+  children?: ReactNode; submit: string; className?: string; captcha?: boolean;submitIcon?:ReactNode;
 }) {
   const siteKey = captcha ? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() : "";
   const [token, setToken] = useState("");
@@ -23,7 +23,7 @@ export function ActionForm({ action, children, submit, className = "", captcha =
     </fieldset>
     {state.error && <p className="error" role="alert">{state.error}</p>}
     {state.success && <p className="notice" role="status">{state.success}</p>}
-    <button className="button primary" disabled={pending || (!!siteKey && !token)} type="submit">{pending ? "Please wait…" : submit}</button>
+    <button className={`button primary${submitIcon?" listing-icon-action":""}`} aria-label={submitIcon?(pending?"Please wait…":submit):undefined} title={submitIcon?submit:undefined} disabled={pending || (!!siteKey && !token)} type="submit">{submitIcon??(pending ? "Please wait…" : submit)}</button>
   </form>;
 }
 
