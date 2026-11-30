@@ -222,12 +222,17 @@
 .page-photography{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
 .page-photo{position:absolute;overflow:hidden}
 .page-photo img{object-fit:cover}
-.page-photo::after{content:"";position:absolute;inset:0}
-.page-photography-welcome .page-photo{width:60%;height:50vh;max-height:600px;top:0}
+.page-photography::after{content:"";position:absolute;inset:0}
+/* Fade the actual photo layers to transparency so overlapping images have no
+   opaque white panel edges. Apply the downward fade once over the whole scene. */
+.page-photo-1{mask-image:linear-gradient(90deg,#000 60%,transparent)}
+.page-photo-2{mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.page-photography-welcome{bottom:auto;height:50vh;max-height:600px}
+.page-photography-welcome .page-photo{width:60%;height:100%;top:0}
 .page-photography-welcome .page-photo-1{top:0;left:0}
 .page-photography-welcome .page-photo-2{right:0}
-.page-photography-welcome .page-photo-1::after{background:linear-gradient(90deg,#ffffff85,#fffffff5 85%),linear-gradient(0deg,var(--white),transparent 40%)}
-.page-photography-welcome .page-photo-2::after{background:linear-gradient(270deg,#ffffff85,#fffffff5 85%),linear-gradient(0deg,var(--white),transparent 40%)}
+.page-photography-welcome .page-photo img{opacity:.8}
+.page-photography-welcome::after{background:linear-gradient(180deg,#ffffff55,#ffffff80 45%,var(--white))}
 .welcome-login>.welcome-logo,.welcome-introduction>.welcome-logo{background:var(--white);border-radius:12px;box-shadow:var(--shadow)}
 .welcome-navigation .button,.welcome-card{box-shadow:var(--shadow)}
 .welcome-benefits article{background:var(--glass-solid)}
@@ -239,11 +244,11 @@
 .page-photography-marketplace .page-photo-1{left:0}
 .page-photography-marketplace .page-photo-2{right:0}
 .page-photography-marketplace .page-photo-1 img{object-position:center 40%}
-.page-photography-marketplace .page-photo-1::after{background:linear-gradient(180deg,#ffffffc9, var(--background)),linear-gradient(90deg,transparent,#ffffffe8)}
-.page-photography-marketplace .page-photo-2::after{background:linear-gradient(180deg,#ffffffc9,var(--background)),linear-gradient(270deg,transparent,#ffffffe8)}
+.page-photography-marketplace .page-photo img{opacity:.85}
+.page-photography-marketplace::after{background:linear-gradient(180deg,#ffffff33,#ffffff80 60%,var(--background))}
+.marketplace-intro .page-heading>.eyebrow,.marketplace-intro .page-heading>p{color:var(--navy)}
 .marketplace-resource-bar{width:100%;background:var(--chrome-background);border-bottom:1px solid var(--line)}
 .marketplace-resource-bar .marketplace-resource-links{justify-content:center;border-bottom:0;background:transparent;text-align:center}
-@media(max-width:700px){.page-photography-welcome .page-photo-1::after{background:linear-gradient(0deg,var(--white),#ffffffcf),linear-gradient(90deg,transparent,#ffffffe8)}.page-photography-welcome .page-photo-2::after{background:linear-gradient(0deg,var(--white),#ffffffcf),linear-gradient(270deg,transparent,#ffffffe8)}}
 .user-directory-search{margin:20px 0}.user-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.user-directory>.panel{min-width:0}.user-directory p{overflow-wrap:anywhere}.user-statuses{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.user-audit{margin-top:24px}.user-audit-entry{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}.user-audit-entry small{color:var(--muted);font-size:11px}
 @media(max-width:800px){.user-directory{grid-template-columns:1fr}}
 @media(max-width:600px){.facilitator-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
