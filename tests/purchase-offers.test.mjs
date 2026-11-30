@@ -8,6 +8,8 @@ async function rejected(cb,code){await db.exec('savepoint rejected');try{await a
 const request=(args={})=>scalar('select public.send_purchase_offer($1,$2,$3,$4,$5,$6,$7)',[args.request??randomUUID(),args.conversation??cid,args.facility??bf,args.listingRevision??1,args.quantity??3,args.mode??'list',args.price??null]);
 const act=(id,action,revision,facility=sf,extra={})=>scalar('select public.act_purchase_offer($1,$2,$3,$4,$5,$6,$7,$8)',[extra.request??randomUUID(),id,facility,revision,action,extra.price??null,extra.carrier??null,extra.tracking??'']);
 const offers=()=>scalar('select public.my_purchase_offers()');const stock=()=>db.query('select quantity,status,revision,price_usd from public.listings where id=$1',[lid]);
+const listingRequest=(listing,args={})=>scalar('select public.request_listing_purchase($1,$2,$3,$4,$5,$6,$7)',[args.request??randomUUID(),listing,args.facility??bf,args.revision??1,args.quantity??2,args.mode??'list',args.price??null]);
+async function freshListing(){await who(seller,sf);return scalar(`select public.create_inventory_listing($1,jsonb_build_object('id',(select product_id from public.listings where id=$2)),'{"quantity":10,"quantity_unit":"each","units_per_package":1,"price_usd":"100","condition":"New / unopened","sterile":false,"single_use":false}')`,[sf,lid]);}
 before(async()=>{
  await db.exec(`create role anon nologin;create role authenticated nologin;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}',banned_until timestamptz,deleted_at timestamptz);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`);await installStorageContract(db);
  for(const file of(await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
@@ -18,6 +20,47 @@ before(async()=>{
  lid=await scalar('select public.create_inventory_listing($1,$2,$3)',[sf,product,{quantity:10,quantity_unit:'each',units_per_package:1,price_usd:'100',condition:'New / unopened',sterile:false,single_use:false}]);
  for(const user of[buyer,buyer2]){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);const id=await scalar("select public.contact_listing_seller($1,$2,'Is it available?',gen_random_uuid())",[lid,user===buyer?bf:bf2]);if(user===buyer)cid=id;else cid2=id;}
 });after(()=>db.close());
+
+test('Buy This creates one conversation and one structured offer message with the usual seller notification',()=>transaction(async()=>{
+ const listing=await freshListing();await who(buyer,bf);const result=await listingRequest(listing);
+ assert.ok(result.offer_id&&result.conversation_id);assert.equal((await offers()).items[0].quantity,2);
+ const page=await scalar('select public.conversation_page($1)',[result.conversation_id]);assert.equal(page.messages.length,1);assert.match(page.messages[0].body,/Purchase offer sent: 2 each at USD 100.00/);
+ assert.equal(await scalar('select count(*)::int from public.purchase_offer_events where offer_id=$1',[result.offer_id]),1);
+ await who(seller,sf);const summary=await scalar('select public.my_message_facilities()');assert.equal(Number(summary.find(f=>f.id===sf).unread),3);assert.equal((await offers()).action_count,1);
+ assert.equal((await db.query('select quantity,status from public.listings where id=$1',[listing])).rows[0].quantity,10);
+}));
+
+test('Buy This reuses the existing facility conversation and shares the messaging offer lifecycle',()=>transaction(async()=>{
+ await who(buyer,bf);const result=await listingRequest(lid,{mode:'custom',price:'80.25'});assert.equal(result.conversation_id,cid);
+ assert.equal((await scalar('select public.conversation_page($1)',[cid])).messages.length,2);
+ await rejected(()=>listingRequest(lid),'22023');assert.equal((await scalar('select public.conversation_page($1)',[cid])).messages.length,2);
+ await who(seller,sf);await act(result.offer_id,'counter',1,sf,{price:'90'});await who(buyer,bf);await act(result.offer_id,'accept',2,bf);assert.equal((await offers()).items[0].status,'accepted');
+}));
+
+test('listing purchase retries stay exact after stock sells and cannot be replayed for another listing',()=>transaction(async()=>{
+ const other=await freshListing();await who(buyer,bf);const submission=randomUUID(),args={request:submission,quantity:10};const result=await listingRequest(lid,args);
+ await who(seller,sf);await act(result.offer_id,'accept',1);await who(buyer,bf);assert.deepEqual(await listingRequest(lid,args),result);
+ await rejected(()=>listingRequest(lid,{...args,quantity:9}),'22023');await rejected(()=>listingRequest(other,args),'22023');
+ assert.equal(await scalar('select count(*)::int from public.conversations where listing_id=$1',[other]),0);
+ assert.equal(await scalar('select count(*)::int from public.purchase_offer_events where offer_id=$1',[result.offer_id]),2);
+}));
+
+test('listing purchase authorization excludes self-facility, wrong active facility, viewers, outsiders, disabled and anonymous accounts',()=>transaction(async()=>{
+ const listing=await freshListing();await rejected(()=>listingRequest(listing,{facility:sf}),'22023');
+ for(const user of[viewer,outsider,platform]){await who(user,bf);await rejected(()=>listingRequest(listing),'42501');}
+ await who(buyer,bf2);await rejected(()=>listingRequest(listing),'42501');
+ await db.exec('reset role');await db.query('insert into private.account_controls(user_id,disabled) values($1,true)',[buyer]);await who(buyer,bf);await rejected(()=>listingRequest(listing),'42501');
+ await db.exec('reset role;set local role anon');await rejected(()=>listingRequest(listing),'42501');
+ await db.exec('reset role');assert.equal(await scalar('select count(*)::int from public.conversations where listing_id=$1',[listing]),0);
+}));
+
+test('invalid/stale requests and chat rate failures roll back the newly created conversation too',()=>transaction(async()=>{
+ const listing=await freshListing();await who(buyer,bf);
+ for(const args of[{revision:99},{quantity:11},{quantity:0},{mode:'custom',price:'1.001'}])await rejected(()=>listingRequest(listing,args),'22023');
+ assert.equal(await scalar('select count(*)::int from public.conversations where listing_id=$1',[listing]),0);
+ await db.exec('reset role');for(let i=0;i<20;i++)await db.query("insert into public.conversation_messages(conversation_id,sequence,author_user_id,author_facility_id,author_label,body,request_id) values($1,$2,$3,$4,'Test','Rate test',gen_random_uuid())",[cid,300+i,buyer,bf]);await who(buyer,bf);
+ await rejected(()=>listingRequest(listing),'22023');assert.equal(await scalar('select count(*)::int from public.conversations where listing_id=$1',[listing]),0);assert.equal((await offers()).total,0);
+}));
 test('request/counter/accept/shipping are immutable chat events with normal personal message notifications',()=>transaction(async()=>{
  await who(buyer,bf);const id=await request();assert.equal((await offers()).items[0].status,'requested');assert.equal((await offers()).action_count,0);
  await who(seller,sf);assert.equal((await offers()).action_count,1);let summary=await scalar('select public.my_message_facilities()');assert.ok(Number(summary.find(f=>f.id===sf).unread)>=1);await act(id,'counter',1,sf,{price:'75.50'});

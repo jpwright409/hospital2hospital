@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ContactForm,ReplyForm,RefreshConversation,ReadReceipt } from "./conversation-forms";
 import type { InventoryListing,SearchParams } from "@/lib/inventory/types";
 import type { Conversation,ConversationPage } from "@/lib/conversations/types";
-import {OfferWorkspace,OfferControls} from "./offer-forms";
+import {OfferWorkspace,OfferControls,ListingPurchaseButton} from "./offer-forms";
 import type {PurchaseOffer,OfferListing} from "@/lib/offers";
 async function BusinessContact({listingId,buyerId}:{listingId:string;buyerId:string}) {
  const {data,error}=await (await createClient()).rpc("listing_business_contact",{p_listing_id:listingId,p_buyer_facility_id:buyerId});
@@ -25,8 +25,15 @@ export async function ContactSeller({listing}: {listing:InventoryListing}) {
   if(account.active.id===listing.facility_id) return <p className="notice">You cannot inquire about your own facility’s listing.</p>;
   const {data:existing,error}=await (await createClient()).from("conversations").select("id").eq("listing_id",listing.id).eq("buyer_facility_id",account.active.id).maybeSingle();
   if(error) throw new Error(serviceError(error));
-  if(existing) return <><BusinessContact listingId={listing.id} buyerId={account.active.id}/><div className="notice"><p>Your facility already has a shared conversation about this listing. Review your colleagues&apos; messages before replying.</p><Link className="button primary open-conversation-button" href={`/inbox/${existing.id}`}>Open conversation</Link></div></>;
-  return <><BusinessContact listingId={listing.id} buyerId={account.active.id}/><ContactForm listingId={listing.id} requestId={randomUUID()} facilityName={account.active.name} facilityId={account.active.id}/></>;
+  let hasOpenOffer=false;
+  if(existing){
+    const offers=await (await createClient()).from("purchase_offers").select("id").eq("conversation_id",existing.id).in("status",["requested","countered","accepted"]).limit(1);
+    if(offers.error)throw new Error(serviceError(offers.error));
+    hasOpenOffer=!!offers.data?.length;
+  }
+  const purchase=hasOpenOffer?<Link className="button primary" href={`/inbox/${existing!.id}#purchase-offers`}>View purchase request</Link>:<ListingPurchaseButton listing={{id:listing.id,revision:listing.revision,quantity:listing.quantity,quantity_unit:listing.quantity_unit,units_per_package:listing.units_per_package,price_usd:listing.price_usd}} buyerId={account.active.id} buyerName={account.active.name} sellerId={listing.facility_id} sellerName={listing.facility.name} productName={listing.name} catalogNumber={listing.catalog_number}/>;
+  if(existing) return <>{purchase}<BusinessContact listingId={listing.id} buyerId={account.active.id}/><div className="notice"><p>Your facility already has a shared conversation about this listing. Review your colleagues&apos; messages before replying.</p><Link className="button primary open-conversation-button" href={`/inbox/${existing.id}`}>Open conversation</Link></div></>;
+  return <>{purchase}<BusinessContact listingId={listing.id} buyerId={account.active.id}/><ContactForm listingId={listing.id} requestId={randomUUID()} facilityName={account.active.name} facilityId={account.active.id}/></>;
 }
 const demoNotice=<div className="container page-section"><h1>Facility inbox</h1><p className="notice">Private conversations require connected mode. Demo inquiries remain browser-local and are never delivered.</p><Link href="/dashboard">Back to dashboard</Link></div>;
 export async function FacilityInbox({params}: {params:SearchParams}) {
