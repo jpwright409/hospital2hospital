@@ -30,7 +30,7 @@ export async function referFacility(_s:ActionState,form:FormData):Promise<Action
  if(!emailDeliveryConfigured()) return {error:"Referral email delivery is not configured. Contact the platform operator to enable the provider and delivery worker."};
  const account=await loadAccount();if(!account.active || !account.capabilities.canInquire) return {error:"Select an approved facility with an eligible membership to send a referral."};
  if(field(form,"facility_id")!==account.active.id) return {error:"Your active facility changed. Refresh before sending an invitation."};
- const {supabase}=await requireUser();const {error}=await supabase.rpc("refer_facility",{p_id:field(form,"id"),p_facility_id:account.active.id,p_email:field(form,"email")});
+ const {supabase}=await requireUser();const {error}=await supabase.rpc("refer_facility_v2",{p_id:field(form,"id"),p_facility_id:account.active.id,p_email:field(form,"email"),p_first_name:field(form,"first_name"),p_last_name:field(form,"last_name")});
  if(error) return {error:serviceError(error)};
  return {success:"Invitation queued for email delivery. The recipient will register and complete normal facility approval; this invitation grants no membership or privileges."};
 }

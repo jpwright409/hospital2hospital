@@ -17,7 +17,7 @@ before(async()=>{
  for(const file of(await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
  for(const id of[seller,buyer,other])await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,id+'@example.test']);
  await seedApprovedProducts(db,[product,{...product,manufacturer:'Other Reference'}]);await db.query("select set_config('request.jwt.claim.sub',$1,false)",[seller]);
- facility=await scalar(`select public.onboard_facility_with_registration('Test facility','City','TX','hospital',gen_random_uuid(),'{}','{"facility_npi":"1234567893","authorized_facility":true,"terms_accepted":true,"terms_version":"placeholder-2026-11-04"}')`);await db.query("update public.facilities set status='approved' where id=$1",[facility]);
+ facility=await scalar(`select public.onboard_facility_with_registration('Test facility','City','TX','hospital',gen_random_uuid(),'{}','{"organization_type":"healthcare","street_address":"10 Test Street","postal_code":"75001","facility_npi":"1234567893","authorized_facility":true,"terms_accepted":true,"terms_version":"placeholder-2026-11-04"}')`);await db.query("update public.facilities set status='approved' where id=$1",[facility]);
 });after(()=>db.close());
 test('watchlist bounds validate at the database boundary without expanding ownership or private access',async()=>{
  for(const criteria of[{min_price:'-1'},{max_price:'NaN'},{min_price:'1e2'},{min_price:'1.001'},{min_price:'100',max_price:'99'},{max_price:'10000000000'},{negotiable:'false'},{min_price:100},{unexpected:'yes'}])await assert.rejects(as(buyer,()=>watch(criteria)),{code:'22023'});

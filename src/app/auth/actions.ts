@@ -27,7 +27,7 @@ export async function register(_previous: ActionState, form: FormData): Promise<
     const supabase = await createClient();
     const declaration = registrationDeclaration(form);
     const { error } = await supabase.auth.signUp({ email, password, options: {
-      ...captcha, data: { display_name: name, ...declaration }, emailRedirectTo: `${getSiteUrl()}/auth/callback`,
+      ...captcha, data: { display_name: name, ...declaration, organization_name:value(form,"organization_name"),city:value(form,"city"),state:value(form,"state") }, emailRedirectTo: `${getSiteUrl()}/auth/callback`,
     } });
     if (error) return { error: serviceError(error) };
     return { success: "Check your email to confirm your account, then log in. If you already have an account, use login or password recovery." };
@@ -100,8 +100,8 @@ export async function updatePassword(_previous: ActionState, form: FormData): Pr
 }
 
 export async function onboardFacility(_previous: ActionState, form: FormData): Promise<ActionState> {
-  const name = value(form, "name"); const city = value(form, "city");
-  const state = value(form, "state").toUpperCase(); const type = value(form, "facility_type");
+  const name = value(form, "organization_name") || value(form, "name"); const city = value(form, "city");
+  const state = value(form, "state").toUpperCase(); const type = value(form, "organization_type")==="healthcare" ? value(form, "facility_type") : "other";
   const requestId = value(form, "request_id");
   if (name.length < 2 || name.length > 160 || city.length < 2 || city.length > 100 || !/^[A-Z]{2}$/.test(state) || !["hospital", "surgery_center", "surgical_hospital", "physician_office", "other"].includes(type) || !validUuid(requestId)) {
     return { error: "Enter a facility name, city, two-letter state, and facility type. Refresh the page if this form has expired." };
@@ -109,7 +109,7 @@ export async function onboardFacility(_previous: ActionState, form: FormData): P
   try {
     const { supabase, user } = await authenticatedClient();
     if (!user || !user.email_confirmed_at) return { error: "Log in with a confirmed account before onboarding a facility." };
-    const { error } = await supabase.rpc("onboard_facility_with_registration", { p_registration: registrationDeclaration(form), p_name: name, p_city: city, p_state: state, p_facility_type: type, p_request_id: requestId, p_contact: {secondary_name:value(form,"secondary_name"),secondary_email:value(form,"secondary_email"),secondary_phone:value(form,"secondary_phone")} });
+    const { error } = await supabase.rpc("onboard_organization", { p_registration: registrationDeclaration(form), p_name: name, p_city: city, p_state: state, p_facility_type: type, p_request_id: requestId, p_contact: {secondary_name:value(form,"secondary_name"),secondary_email:value(form,"secondary_email"),secondary_phone:value(form,"secondary_phone")} });
     if (error) return { error: serviceError(error) };
   } catch (error) { return { error: serviceError(error) }; }
   revalidatePath("/account");

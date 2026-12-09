@@ -47,6 +47,14 @@
     {
       "question": "How should I verify an item I want to purchase?",
       "answer": "Confirm the SKU, condition, packaging, quantity, expiration and suitability directly with the seller. Coordinate payment and shipping directly with them."
+    },
+    {
+      "question": "Do I have to agree to any terms?",
+      "answer": "Yes. Using Hospital2Hospital requires accepting our Terms and Conditions, which you'll agree to during registration."
+    },
+    {
+      "question": "Can I list expired products?",
+      "answer": "Healthcare facilities can list expired products for training and educational use. Only approved training programs can see and request expired inventory. Expired listings are hidden from healthcare facilities, charitable organizations, and public previews. Sellers can still manage their own expired listings."
     }
   ],
   "about": [

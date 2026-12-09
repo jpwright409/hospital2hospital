@@ -14,7 +14,7 @@ const registration={facility_npi:'1234567893',authorized_facility:true,terms_acc
 const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
 const who=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id??'']);
 async function as(id,fn,role='authenticated'){await db.exec(`begin;set local role ${role}`);await who(id);try{return await fn();}finally{await db.exec('rollback');}}
-const enroll=(request=randomUUID(),reg=registration,state='TX')=>scalar("select public.onboard_facility_with_registration('Fictional facility','City',$1,'hospital',$2,'{}',$3)",[state,request,reg]);
+const enroll=(request=randomUUID(),reg=registration,state='TX')=>scalar("select public.onboard_organization($2,'Fictional facility','City',$1,'hospital','{}',$3)",[state,request,{...reg,organization_type:"healthcare",street_address:"100 Test Street",postal_code:"75001"}]);
 let tx,ca,hidden;
 const product={manufacturer:'Owner asks test brand',catalog_number:'ASKS-1',name:'Test product',category:'General Surgery',description:'Fixture only',product_kind:'disposable'};
 before(async()=>{
@@ -41,9 +41,9 @@ test('all 50 states parse, deduplicate and survive pagination with expiration fi
 });
 test('real search v3 filters states with OR, dates at boundaries, and retains public visibility and private-stock gates',async()=>{
  await as(null,async()=>{
-  for(const [status,count]of[['',5],['expired',1],['short_date',2],['in_date',1]])assert.equal((await scalar('select public.search_inventory_v3(p_expiration_status=>$1)',[status])).total,count);
-  assert.equal((await scalar("select public.search_inventory_v3(p_states=>array['CA','TX'])")).total,5);
-  assert.equal((await scalar("select public.search_inventory_v3(p_states=>array['CA'])")).total,1);
+  for(const [status,count]of[['',4],['expired',0],['short_date',2],['in_date',1]])assert.equal((await scalar('select public.search_inventory_v3(p_expiration_status=>$1)',[status])).total,count);
+  assert.equal((await scalar("select public.search_inventory_v3(p_states=>array['CA','TX'])")).total,4);
+  assert.equal((await scalar("select public.search_inventory_v3(p_states=>array['CA'])")).total,0);
   assert.equal((await scalar("select public.search_inventory_v3(p_states=>array['WI'])")).total,0);
  },'anon');
  await assert.rejects(as(null,()=>scalar("select public.search_inventory_v3(p_states=>array['Dallas'])"),'anon'),{code:'22023'});
@@ -85,4 +85,21 @@ test('owner manufacturer references exist without fabricated products and retain
  assert.equal(await scalar("select count(*)::int from public.manufacturers where name='GI Supply, Inc'"),1);
  assert.equal(await scalar("select count(*)::int from public.manufacturers where name='Acclarent'"),1);
  assert.equal(await scalar("select count(*)::int from public.products p join public.manufacturers m on m.id=p.manufacturer_id where m.name='Acclarent'"),0);
+});
+
+test('named referrals preserve recipient identity and exact retry semantics',async()=>{
+ await as(owner,async()=>{const id=randomUUID(),args=[id,tx,'colleague@example.test','Casey','Smith'];assert.equal(await scalar('select public.refer_facility_v2($1,$2,$3,$4,$5)',args),id);assert.equal(await scalar('select public.refer_facility_v2($1,$2,$3,$4,$5)',args),id);const r=(await db.query('select first_name,last_name from public.facility_referrals where id=$1',[id])).rows[0];assert.deepEqual(r,{first_name:'Casey',last_name:'Smith'});});
+ const p=emailPayload({kind:'referral',recipient:'test@example.test',payload:{first_name:'Casey',last_name:'Smith',referrer:'Alex',facility:'Test'}},{from:'info@example.test',siteUrl:'https://example.test'});assert.match(p.text,/Hello Casey Smith/);
+ await assert.rejects(as(owner,()=>scalar("select public.refer_facility_v2(gen_random_uuid(),$1,'other@example.test','','Smith')",[tx])),{code:'22023'});
+});
+test('House Account exemption is restricted to the exact owner and facility; approval and permissions remain required',async()=>{
+ const house='bab83af2-1fb8-4117-9572-4ba067ce9000';await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[house,'fictional-house@example.test']);await who(house);const fid=await enroll();await db.query("update public.facilities set name='House Account',status='approved' where id=$1",[fid]);
+ assert.equal(await scalar('select private.unlimited_test_inventory($1)',[fid]),true);assert.equal(await scalar('select private.unlimited_test_inventory($1)',[tx]),false);
+ await db.query("update public.facilities set name='Different Account' where id=$1",[fid]);assert.equal(await scalar('select private.unlimited_test_inventory($1)',[fid]),false);await db.query("update public.facilities set name='House Account' where id=$1",[fid]);
+ await as(house,async()=>{for(let i=0;i<21;i++)await scalar('select public.submit_product_reference($1,$2,$3)',[randomUUID(),fid,{...product,catalog_number:`HOUSE-${i}`}]);const pid=await scalar('select id from public.products limit 1');for(let i=0;i<101;i++)await scalar("select public.save_listing_wizard($1,$2,$3,0,'{}',2)",[randomUUID(),fid,pid]);});
+ await assert.rejects(as(buyer,()=>scalar('select public.submit_product_reference($1,$2,$3)',[randomUUID(),fid,product])),{code:'42501'});
+ await as(owner,async()=>{for(let i=0;i<20;i++)await scalar('select public.submit_product_reference($1,$2,$3)',[randomUUID(),tx,{...product,catalog_number:`NORMAL-${i}`}]);});
+ // The normal cap remains enforced within a committed fixture transaction.
+ await who(owner);for(let i=0;i<20;i++)await scalar('select public.submit_product_reference($1,$2,$3)',[randomUUID(),tx,{...product,catalog_number:`CAP-${i}`}]);
+ await assert.rejects(as(owner,()=>scalar('select public.submit_product_reference($1,$2,$3)',[randomUUID(),tx,{...product,catalog_number:'CAP-EXTRA'}])),{code:'22023'});
 });

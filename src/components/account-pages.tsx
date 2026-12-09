@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {OrganizationApplication} from "./organization-application";
 import { getAppMode } from "@/lib/app-mode";
 import { loadAccount, serviceError } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
@@ -63,9 +64,10 @@ export async function AccountWorkspace({ notice }: { notice?: string }) {
         {active ? <div className="facility-status"><h3>{active.name}</h3><p>{active.city}, {active.state} · {({hospital:"Hospital",surgery_center:"Surgery center",surgical_hospital:"Surgical hospital",physician_office:"Physician office",other:"Other"})[active.facility_type]}</p>
           <span className={`badge status-${active.status}`}>{active.status}</span><p>Your membership: {membership?.role}</p>
           {active.status === "pending" && <p>Your submission is complete and awaiting platform administrator review. You can view your status; publishing and inquiries require approval.</p>}
-          {active.status === "approved" && <p>Your facility is approved. Active owners and inventory editors can manage inventory. Owners, facility administrators, and inventory editors can use the private inbox.</p>}
+          {active.status === "approved" && <p>Your organization is approved. Eligible members can use private conversations and request inventory. Inventory publishing is available only to eligible healthcare facility owners and editors.</p>}
           {active.status === "suspended" && <p>Your facility is suspended. Publishing and inquiry permissions are disabled. Contact your platform administrator about reinstatement.</p>}
           {active.status === "rejected" && <p>Your facility was not approved. Contact your platform administrator to resolve the review findings.</p>}
+          {capabilities.isOwner && <OrganizationApplication id={active.id} pending={active.status==="pending"}/>}
           {active.review_reason && <p><strong>Review reason:</strong> {active.review_reason}</p>}
           <dl className="specs"><div><dt>Inventory publishing permission</dt><dd>{capabilities.canPublish ? "Available" : "Not eligible"}</dd></div>
             <div><dt>Private conversation permission</dt><dd>{capabilities.canInquire ? "Available" : "Not eligible"}</dd></div></dl>

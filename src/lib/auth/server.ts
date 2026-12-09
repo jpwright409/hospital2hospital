@@ -68,7 +68,7 @@ export async function loadAccount() {
   let facilities: Facility[] = [];
   if (ids.length) {
     const result = await supabase.from("facilities")
-      .select("id,name,city,state,facility_type,status,owner_user_id,review_reason,created_at")
+      .select("id,name,city,state,facility_type,organization_type,status,owner_user_id,review_reason,created_at")
       .in("id", ids).order("created_at", { ascending: false });
     if (result.error) throw new Error(serviceError(result.error));
     facilities = result.data as Facility[];

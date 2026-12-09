@@ -1,6 +1,6 @@
 export type FacilityStatus = "pending" | "approved" | "rejected" | "suspended";
 export type MembershipRole = "owner" | "administrator" | "inventory_editor" | "viewer";
-export type Facility = { facility_npi?:string|null; registration_terms_version?:string|null; registration_accepted_at?:string|null;
+export type Facility = { organization_type?:"healthcare"|"training"|"charity"; facility_npi?:string|null; registration_terms_version?:string|null; registration_accepted_at?:string|null;
   id: string;
   name: string;
   city: string;
@@ -26,7 +26,7 @@ export function facilityCapabilities(userId: string | null, facility: Facility |
   const approved = member && facility?.status === "approved";
   return {
     canViewStatus: member,
-    canPublish: approved && (membership?.role === "inventory_editor" || (membership?.role === "owner" && facility?.owner_user_id === userId)),
+    canPublish: approved && (!facility?.organization_type || facility.organization_type==="healthcare") && (membership?.role === "inventory_editor" || (membership?.role === "owner" && facility?.owner_user_id === userId)),
     canInquire: approved && (membership?.role === "administrator" || membership?.role === "inventory_editor" || (membership?.role === "owner" && facility?.owner_user_id === userId)),
     // Ownership is not platform administration.
     isOwner: member && membership?.role === "owner" && facility?.owner_user_id === userId,

@@ -28,7 +28,7 @@ before(async()=>{
   const facilities=[];
   for(const user of [a,b,c,pending]) {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
-    facilities.push(await scalar("select public.onboard_facility_with_registration('Facility test','City','WI','hospital',gen_random_uuid(),'{}'::jsonb,'{\"facility_npi\":\"1234567893\",\"authorized_facility\":true,\"terms_accepted\":true,\"terms_version\":\"placeholder-2026-11-04\"}'::jsonb)"));
+    facilities.push(await scalar("select public.onboard_facility_with_registration('Facility test','City','WI','hospital',gen_random_uuid(),'{}'::jsonb,'{\"organization_type\":\"healthcare\",\"street_address\":\"10 Test Street\",\"postal_code\":\"75001\",\"facility_npi\":\"1234567893\",\"authorized_facility\":true,\"terms_accepted\":true,\"terms_version\":\"placeholder-2026-11-04\"}'::jsonb)"));
   }
   [fa,fb,fc,fp]=facilities;
   await db.query("update public.facilities set status='approved' where id=any($1::uuid[])",[[fa,fb,fc]]);

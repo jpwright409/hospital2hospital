@@ -71,3 +71,13 @@ For an expanded reference catalog, obtain a manufacturer/distributor feed or an 
 Fictional demo fixtures remain local-only. The new account/contact/watchlist/email features operate in connected mode; demo pages explain that no real account data or mail is created.
 
 Local verification: **74 tests passed**, lint passed with no warnings, and production build passed. SQL tests execute all eleven migrations with mocked external Auth/Storage contracts; email transport is mocked. These results do not certify hosted RLS/Storage/browser workflows or actual email delivery. No remote migration, provider configuration, delivery-worker execution or deployment occurred.
+
+## December 8 implementation: owner asks v5, stages 1-4
+
+Implemented the marketplace headline and landing overview copy, referral first/last name fields and Send Invite label, three organization application types, private supporting documents, immutable declaration records, and live expired-inventory restrictions. The certification and approval FAQ wording proposals are still awaiting approval and have not been substituted. The existing certification and visibly labeled placeholder terms remain; no final legal text or historical acceptance has been invented.
+
+Training and charitable organizations are buyer-only. Expired inventory is restricted to approved training buyers, while healthcare sellers retain their own management access. Unknown expiration stays explicitly unknown and retains existing visibility; this is separate from known-expired stock. General browsing/watchlist mail uses the current selected organization, while an existing conversation's actual buyer organization determines its eligibility.
+
+Private proof is uploaded after email confirmation and application submission, from My Account, so anonymous users cannot store documents. Facilitators review the same application and download links before approval. Consent snapshots include actual Auth email, submitted name, exact terms/certification text/version and database timestamps. IP is left unavailable rather than trusting spoofable headers. No CRM integration or business-mailbox/DNS changes were made.
+
+House Account testing exception: matching facility name plus actual owner `bab83af2-1fb8-4117-9572-4ba067ce9000`, exempt from product-submission/day and incomplete setup-draft count limits. All authorization and approval controls remain. The operator reported 027, 028 and 029 applied successfully on December 8; the new application is ready for publication after final checks. See SUPABASE_SETUP.md for rollout and hosted acceptance checks.
