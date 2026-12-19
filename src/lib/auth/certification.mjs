@@ -1,0 +1,2 @@
+export const certificationVersion = 'authority-2026-12-19';
+export const certificationText = "I certify that I am an employee, officer, or authorized representative of the organization named above; that I have authority to register this account and conduct the activities permitted for this organization’s approved account type (which can include listing, selling, and purchasing inventory); that the information I have provided is true and complete; and that I agree to the Hospital2Hospital Terms and Conditions on behalf of the organization.";

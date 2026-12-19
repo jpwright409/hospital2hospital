@@ -497,3 +497,15 @@ Verification: 227 automated tests passed across all actual migrations/RLS and ex
 Terms remain explicitly `placeholder-2026-11-04`; IP was not collected because no trusted app-only evidence channel exists. Undated stock remains visibly undated under existing visibility; known-expired restrictions do not invent expiry/non-expiry data. Hosted email/Storage and two-organization end-to-end acceptance still require controlled operator testing after publication.
 
 Five original untracked source photos in `src/lib/photos/` are unrelated and remain unstaged. Release is authorized; check the GitHub/Vercel commit status for the resulting production deployment.
+
+## December 19, 2026 - approved wording and product request review
+
+The user authorized implementing the December 17 owner PDF, approved both earlier wording suggestions with the clarified account-type certification, and requested commit/deployment. Migration 030 was reported applied successfully. Scope includes optional categories, one Product Name/Description field, exact catalog duplicate confirmation and existing-product links, admin duplicate warnings, pending/rejected request edits, approval of rejected requests, confirmed archival of rejected requests, required rejection notes and scheduled rejection emails, facility-name links to private admin-only profiles, and removal of the marketplace resource bar.
+
+Certification authority-2026-12-19 is centralized in src/lib/auth/certification.mjs; new signup/application snapshots record it exactly while preserving earlier evidence. The terms document remains an explicitly labeled placeholder. Account removal was reviewed: Auth soft removal preserves shared products/submissions/stock/history; personal saved listings, watchlists and avatars are removed, and owners must transfer facilities first.
+
+Validation: 238 automated tests passed; lint passed without warnings; production build passed after deleting all temporary review-preview routes and component copies. Inert local browser checks at 1440/390/320 widths verified duplicate warnings, controlled-field persistence and nonce preservation, explicit confirmation, success reset, mandatory rejection notes, rejected edit/delete/approve controls and facility links. No real accounts or emails were modified/sent in these checks. Email runner now uses service-only claim_email_jobs_v4; v1-v3 safely skip the new job kind.
+
+Google Workspace DNS: user supplied the verification TXT value in chat. Windows browser automation stopped because it could not confidently establish the active browser URL, so no DNS settings were changed by the agent. Public DNS initially had only the ImprovMX SPF TXT. An async instruction asks the user to add a separate root TXT in Vercel and Verify in Google Admin; keep MX/SPF unchanged. Recheck public DNS and user confirmation before claiming verification complete. Do not commit the verification token or credentials.
+
+Five unrelated original photos under src/lib/photos remain unstaged. User authorized publication; verify the new main commit's Vercel Production status and public page smoke checks.

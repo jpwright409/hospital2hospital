@@ -143,6 +143,6 @@ export async function reviewFacility(_previous: ActionState, form: FormData): Pr
     const { error } = await supabase.rpc("review_facility", { p_facility_id: id, p_status: status, p_reason: reason || null });
     if (error) return { error: serviceError(error) };
   } catch (error) { return { error: serviceError(error) }; }
-  revalidatePath("/admin/facilities"); revalidatePath("/account"); revalidatePath("/dashboard");
+  revalidatePath("/admin/facilities"); revalidatePath(`/admin/facilities/${id}`); revalidatePath("/account"); revalidatePath("/dashboard");
   return { success: "Facility decision saved and audited." };
 }

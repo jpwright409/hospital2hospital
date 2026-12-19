@@ -81,3 +81,13 @@ Training and charitable organizations are buyer-only. Expired inventory is restr
 Private proof is uploaded after email confirmation and application submission, from My Account, so anonymous users cannot store documents. Facilitators review the same application and download links before approval. Consent snapshots include actual Auth email, submitted name, exact terms/certification text/version and database timestamps. IP is left unavailable rather than trusting spoofable headers. No CRM integration or business-mailbox/DNS changes were made.
 
 House Account testing exception: matching facility name plus actual owner `bab83af2-1fb8-4117-9572-4ba067ce9000`, exempt from product-submission/day and incomplete setup-draft count limits. All authorization and approval controls remain. The operator reported 027, 028 and 029 applied successfully on December 8; the new application is ready for publication after final checks. See SUPABASE_SETUP.md for rollout and hosted acceptance checks.
+
+## December 19: approved wording and December 17 requests
+
+Both earlier wording proposals were approved. The approval FAQ now explains permissions appropriate to the organization type; certification uses the exact clarified statement in src/lib/auth/certification.mjs. Migration 030 versions new certification evidence independently of the existing placeholder terms and preserves older snapshots.
+
+Implemented optional product categories, one Product Name/Description field, catalog duplicate warnings with explicit submit-anyway confirmation and links to use the existing catalog reference, admin duplicate warnings, editable pending/rejected requests, approval of rejected requests, required rejection notes and queued rejection emails. Facility names replace UUID labels and link to private facilitator profiles. Removed the marketplace resource bar; the information pages remain available through their other navigation links. Rejected-request Delete archives the request and preserves products, inventory and audit evidence.
+
+Verified existing account Remove uses Auth soft removal and preserves shared reference products, submissions, stock and business history. Personal saved listings, watchlists and profile avatars are intentionally removed; facility owners must transfer ownership before removal. No live accounts were removed during implementation.
+
+Google Workspace ownership verification is a separate DNS-only task. Browser automation could not safely establish the active browser URL, so no DNS/UI settings were changed by the agent. The supplied Google verification token should be added as a separate root TXT record in Vercel, retaining existing mail/DNS records; Google Admin must then verify it. Do not change MX or SPF as part of ownership verification.

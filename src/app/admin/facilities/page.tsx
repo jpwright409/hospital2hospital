@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   return <div className="container page-section">
     <div className="page-heading"><h2 className="facilitator-section-title">Facility approvals</h2><p>Review the newest 100 {status} facilities. Every decision is recorded in the private approval audit.</p></div>
     <nav className="approval-tabs" aria-label="Facility status filters">{["pending", "approved", "rejected", "suspended"].map(s => <Link className={`button ${s === status ? "primary" : "secondary"}`} href={`/admin/facilities?status=${s}`} key={s}>{s}</Link>)}</nav>
-    <div className="account-grid">{(data as Facility[]).map(f => <section className="panel" key={f.id}><h2>{f.name}</h2><p>{f.city}, {f.state} · {f.facility_type}</p>
+    <div className="account-grid">{(data as Facility[]).map(f => <section className="panel" key={f.id}><h2><Link href={`/admin/facilities/${f.id}`}>{f.name}</Link></h2><p>{f.city}, {f.state} · {f.facility_type}</p>
       <span className={`badge status-${f.status}`}>{f.status}</span><p className="muted">Owner account ID: {f.owner_user_id}</p>
       {f.review_reason && <p>Previous reason: {f.review_reason}</p>}
       <p>Facility NPI: {f.facility_npi??"Not provided (existing facility)"}</p><p className="muted">Registration terms: {f.registration_terms_version??"Not recorded"}{f.registration_accepted_at?` ? Accepted ${new Date(f.registration_accepted_at).toISOString().slice(0,10)}`:""}</p><OrganizationApplication id={f.id} admin/><FacilityReviewForm id={f.id} status={f.status}/></section>)}</div>

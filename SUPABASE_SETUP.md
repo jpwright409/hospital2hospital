@@ -850,3 +850,13 @@ Hosted acceptance checks after applying 028 and 029 and publishing:
 5. Check House Account can exceed the two count limits while unrelated facilities still hit them. Its owner/name exception does not auto-approve catalog proposals.
 
 Local automated checks execute real migrations/RLS against PGlite with mocked external Auth/Storage contracts. These do not verify hosted Storage bytes, signed URL expiry, SMTP delivery or external service availability. CRM integration and the two pending owner wording proposals remain deferred.
+
+## December 19: product request reviews and certification (030)
+
+The operator reported 20261219003000_product_submission_review.sql applied successfully. Deploy the matching frontend and scheduled email-worker source together. The worker now calls service-only claim_email_jobs_v4; older claim versions deliberately skip product_rejected jobs so they cannot consume a new unsupported kind. No new secrets or providers are needed.
+
+Product submissions accept an empty category; approval uses Uncategorized when none was provided. Canonical duplicates require acknowledgement and reuse existing catalog records on approval without overwriting them. Facilitator edits and decisions use expected revisions and write a private before/after audit; only rejected requests can be archived. Rejection requires notes and queues one email for the decision revision to the eligible original submitter or verified facility-owner fallback. Editing, approving, archiving, account disable/removal, membership revocation or email changes suppress stale pending delivery at claim time. Use controlled accounts to check actual scheduled delivery after deployment; local tests send no real email.
+
+Certification authority-2026-12-19 records the new approved wording exactly. Earlier consent snapshots keep their original wording/version; placeholder terms remain placeholder-2026-11-04. The authorization statement and terms document have separate versions.
+
+Google Workspace verification requires a separate root TXT record containing the exact google-site-verification value from Google Admin. In Vercel Domains, select hospital2hospital.com and its DNS Records tab, add TXT at the root (blank Name, or @ if required), retain the default TTL, and save. Keep existing TXT/SPF/MX records. Return to Google Admin to Verify. Public DNS visibility alone is not proof that the Google Admin verification step was completed.

@@ -8,9 +8,10 @@ import {seedApprovedProducts} from './helpers/catalog-fixtures.mjs';
 import {parseStates,states,expirationMatches} from '../src/lib/inventory/filters.mjs';
 import {parseInventoryQuery,inventoryUrl} from '../src/lib/inventory/types.ts';
 import {registrationDeclaration,registrationTermsVersion} from '../src/lib/auth/registration.mjs';
+import {certificationVersion} from '../src/lib/auth/certification.mjs';
 import {emailPayload} from '../scripts/email-delivery.mjs';
 const db=new PGlite(),[owner,buyer,admin,unconfirmed]=Array.from({length:4},randomUUID);
-const registration={facility_npi:'1234567893',authorized_facility:true,terms_accepted:true,terms_version:registrationTermsVersion};
+const registration={facility_npi:'1234567893',authorized_facility:true,terms_accepted:true,terms_version:registrationTermsVersion,certification_version:certificationVersion};
 const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
 const who=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id??'']);
 async function as(id,fn,role='authenticated'){await db.exec(`begin;set local role ${role}`);await who(id);try{return await fn();}finally{await db.exec('rollback');}}
