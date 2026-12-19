@@ -19,7 +19,7 @@ export async function manageCatalogProduct(_state:ActionState,form:FormData):Pro
  const operation=field(form,"operation");
  if(!["update","archive","restore"].includes(operation))return {error:"Choose a catalog action."};
  const product=operation==="update"?Object.fromEntries(["manufacturer_id","catalog_number","name","category","description","product_kind","gtin"].map(key=>[key,field(form,key)])):{};
- const result=await supabase.rpc("admin_manage_catalog_product",{p_request_id:ids.requestId,p_id:ids.id,p_revision:ids.revision,p_action:operation,p_product:product,p_reason:field(form,"reason"),p_confirm:form.get("confirm")==="yes"});
+ const result=await supabase.rpc("admin_manage_catalog_product",{p_request_id:ids.requestId,p_id:ids.id,p_revision:ids.revision,p_action:operation,p_product:operation==="update"?{...product,additional_manufacturer_names:form.getAll("additional_manufacturer_names").map(String)}:product,p_reason:field(form,"reason"),p_confirm:form.get("confirm")==="yes"});
  if(result.error)return {error:serviceError(result.error)};
  refreshReviews();
  return {success:operation==="archive"?"Product deleted from future catalog selections. Existing listings and history were preserved.":operation==="restore"?"Product restored to the catalog.":"Shared product information updated."};

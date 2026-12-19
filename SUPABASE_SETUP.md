@@ -860,3 +860,13 @@ Product submissions accept an empty category; approval uses Uncategorized when n
 Certification authority-2026-12-19 records the new approved wording exactly. Earlier consent snapshots keep their original wording/version; placeholder terms remain placeholder-2026-11-04. The authorization statement and terms document have separate versions.
 
 Google Workspace verification requires a separate root TXT record containing the exact google-site-verification value from Google Admin. In Vercel Domains, select hospital2hospital.com and its DNS Records tab, add TXT at the root (blank Name, or @ if required), retain the default TTL, and save. Keep existing TXT/SPF/MX records. Return to Google Admin to Verify. Public DNS visibility alone is not proof that the Google Admin verification step was completed.
+
+## Product manufacturers and catalog export (031)
+
+Apply 20261219003100_product_manufacturers_export.sql before publishing the matching application. It adds public read-only product/manufacturer associations, private pending-name proposals, guarded approval/edit handling and bounded admin export. No new service keys or provider configuration. Existing primary manufacturer/SKU identity and all old data remain intact.
+
+Facilitator Dashboard > Product Review > Export all products (CSV) downloads all catalog records, including archived products, with explicit status. It is independent of search filters and streams 250-row UUID-keyset pages; every batch requires current confirmed enabled platform-administrator permission. Files contain reference data only. Interrupted or denied later batches abort the download instead of silently returning a complete-looking partial file. CSV includes UTF-8 encoding, quoting and spreadsheet formula protection.
+
+For product submission, choose a primary manufacturer and expand Additional manufacturers to select existing names or suggest a new name. Suggestions are recorded privately until approval. New catalog records receive reviewed associations; existing duplicate products retain their metadata. Use Product Review with its confirmation and audit reason to deliberately change existing associations. Manufacturer and text searches include all associated names; watchlist emails recheck associations at dispatch. No prior stock/matches are backfilled.
+
+Hosted checks: use controlled accounts to submit two manufacturers, review/approve, find the product under either manufacturer's filter, and export it. Confirm a normal facility account cannot download the admin export. Test archived records and an export larger than one page when catalog volume permits. Local tests use PGlite and injected HTTP adapters and do not replace hosted-session checks.

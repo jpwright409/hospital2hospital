@@ -5,7 +5,7 @@ let source=await readFile(new URL('../src/app/product-actions.ts',import.meta.ur
 const context=changes=>globalThis[key]={calls:[],paths:[],...changes};function form(changes={}){const f=new FormData();for(const[k,v]of Object.entries({id:'request',facility_id:'facility',revision:'2',manufacturer:'Brand',catalog_number:'SKU',name:'Name',category:'',product_kind:'capital',status:'approved',requested_by:'forged',...changes}))f.set(k,v);return f;}
 test('duplicate requests stop before insertion and return only the existing catalog options until confirmed',async()=>{
  const rows=[{id:'catalog',name:'Existing',manufacturer:'Brand',catalog_number:'SKU'}],s=context({duplicates:rows});const result=await actions.submitProduct({},form());assert.deepEqual(result.duplicates,rows);assert.equal(s.calls.length,1);assert.equal(s.calls[0][0],'product_submission_duplicates');assert.equal(s.paths.length,0);
- const confirmed=context({duplicates:rows});assert.ok((await actions.submitProduct({},form({duplicate_acknowledged:'yes'}))).success);assert.equal(confirmed.calls[1][0],'submit_product_reference');assert.deepEqual(confirmed.calls[1][1],{p_id:'request',p_facility_id:'facility',p_product:{manufacturer:'Brand',catalog_number:'SKU',name:'Name',category:'',description:'',product_kind:'capital',duplicate_acknowledged:true}});
+ const confirmed=context({duplicates:rows});assert.ok((await actions.submitProduct({},form({duplicate_acknowledged:'yes'}))).success);assert.equal(confirmed.calls[1][0],'submit_product_reference');assert.deepEqual(confirmed.calls[1][1],{p_id:'request',p_facility_id:'facility',p_product:{manufacturer:'Brand',catalog_number:'SKU',name:'Name',category:'',description:'',product_kind:'capital',additional_manufacturer_names:[],duplicate_acknowledged:true}});
 });
 test('failed authorization/lookup cannot submit or disclose raw provider details',async()=>{
  const s=context({deny:true});assert.ok((await actions.submitProduct({},form())).error);assert.equal(s.calls.length,0);
@@ -13,7 +13,7 @@ test('failed authorization/lookup cannot submit or disclose raw provider details
 });
 test('review edit/archive actions require a live administrator and whitelist their payloads',async()=>{
  context({deny:true});await assert.rejects(actions.editProductSubmission({},form()),/denied/);await assert.rejects(actions.archiveProductSubmission({},form({confirm:'yes'})),/denied/);
- const s=context();assert.ok((await actions.editProductSubmission({},form())).success);assert.deepEqual(s.calls[0],['edit_product_submission',{p_id:'request',p_revision:2,p_product:{manufacturer:'Brand',catalog_number:'SKU',name:'Name',category:'',product_kind:'capital'}}]);
+ const s=context();assert.ok((await actions.editProductSubmission({},form())).success);assert.deepEqual(s.calls[0],['edit_product_submission',{p_id:'request',p_revision:2,p_product:{manufacturer:'Brand',catalog_number:'SKU',name:'Name',category:'',product_kind:'capital',additional_manufacturer_names:[]}}]);
  const unconfirmed=context();assert.ok((await actions.archiveProductSubmission({},form())).error);assert.equal(unconfirmed.calls.length,0);
  const removed=context();assert.ok((await actions.archiveProductSubmission({},form({confirm:'yes'}))).success);assert.deepEqual(removed.calls[0],['archive_product_submission',{p_id:'request',p_revision:2}]);
 });

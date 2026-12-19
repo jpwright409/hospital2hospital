@@ -14,7 +14,7 @@ export async function submitProduct(_state:ProductSubmissionState,form:FormData)
   const duplicates=await supabase.rpc("product_submission_duplicates",{p_facility_id:field(form,"facility_id"),p_manufacturer:product.manufacturer,p_catalog:product.catalog_number});
   if(duplicates.error)return {error:serviceError(duplicates.error)};
   if(duplicates.data?.length&&form.get("duplicate_acknowledged")!=="yes")return {error:"This product already exists. Use the catalog product below, or confirm that you want to submit this request anyway.",duplicates:duplicates.data};
-  const result=await supabase.rpc("submit_product_reference",{p_id:field(form,"id"),p_facility_id:field(form,"facility_id"),p_product:{...product,duplicate_acknowledged:form.get("duplicate_acknowledged")==="yes"}});
+  const result=await supabase.rpc("submit_product_reference",{p_id:field(form,"id"),p_facility_id:field(form,"facility_id"),p_product:{...product,additional_manufacturer_names:form.getAll("additional_manufacturer_names").map(String),duplicate_acknowledged:form.get("duplicate_acknowledged")==="yes"}});
   if(result.error)return {error:serviceError(result.error)};revalidatePath("/products/submit");revalidatePath("/admin/products");return {success:"Product submitted for administrator approval. It will appear in the product dropdown after approval."};
  }catch{return {error:"Product submission failed. Check your session and retry."};}
 }
@@ -29,7 +29,7 @@ export async function reviewProduct(_state:ActionState,form:FormData):Promise<Ac
 export async function editProductSubmission(_state:ActionState,form:FormData):Promise<ActionState>{
  const {supabase}=await requirePlatformAdministrator();
  const product=Object.fromEntries(["manufacturer","catalog_number","name","category","product_kind"].map(key=>[key,field(form,key)]));
- const result=await supabase.rpc("edit_product_submission",{p_id:field(form,"id"),p_revision:Number(field(form,"revision")),p_product:product});
+ const result=await supabase.rpc("edit_product_submission",{p_id:field(form,"id"),p_revision:Number(field(form,"revision")),p_product:{...product,additional_manufacturer_names:form.getAll("additional_manufacturer_names").map(String)}});
  if(result.error)return {error:serviceError(result.error)};revalidatePath("/admin/products");revalidatePath("/products/submit");return {success:"Request updated. Review the saved details, then approve or reject it."};
 }
 export async function archiveProductSubmission(_state:ActionState,form:FormData):Promise<ActionState>{

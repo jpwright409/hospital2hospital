@@ -1,4 +1,4 @@
-export type CatalogReviewItem = {
+export type CatalogReviewItem = {associated_manufacturers?:{id:string;name:string;primary?:boolean}[];additional_manufacturer_ids?:string[];
  id:string;revision:number;manufacturer_id:string;manufacturer:string;catalog_number:string;
  name:string;category:string;description:string;product_kind:string|null;gtin:string|null;
  archived_at:string|null;listing_count:number;

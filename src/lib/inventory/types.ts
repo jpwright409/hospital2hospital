@@ -1,6 +1,6 @@
 import {parseStates,expirationStatuses} from "./filters.mjs";
 export type PublicFacility = { id: string; name: string; city: string; state: string; facility_type: string };
-export type CatalogProduct = { id: string; manufacturer_id: string; catalog_number: string; name: string; category: string; description: string; manufacturer: string; product_kind?: "capital" | "disposable" | null };
+export type CatalogProduct = { associated_manufacturers?:{id:string;name:string;primary?:boolean}[]; id: string; manufacturer_id: string; catalog_number: string; name: string; category: string; description: string; manufacturer: string; product_kind?: "capital" | "disposable" | null };
 export type InventoryListing = CatalogProduct & {
   product_id: string; facility_id: string; facility: PublicFacility;
   quantity: number; quantity_unit: string; units_per_package: number; price_usd: number;

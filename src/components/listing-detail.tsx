@@ -1,3 +1,4 @@
+import {manufacturerNames} from "@/lib/inventory/manufacturers.mjs";
 import Link from "next/link";
 import type {ReactNode} from "react";
 import type {InventoryListing} from "@/lib/inventory/types";
@@ -27,7 +28,7 @@ export function ListingDetailView({listing,photos,children}:{listing:InventoryLi
         </section>
       </div>
       <section className="panel listing-summary">
-        <span className="eyebrow">{listing.manufacturer}</span>
+        <span className="eyebrow">{manufacturerNames(listing)}</span>
         <h1>{listing.name}</h1>
         <p className="catalog">CAT # <strong>{listing.catalog_number}</strong></p>
         <div className="listing-asking-price"><strong>{new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(listing.price_usd)}</strong><span>/ {listing.quantity_unit} · USD</span>{listing.price_negotiable&&<span className="badge">Negotiable</span>}</div>

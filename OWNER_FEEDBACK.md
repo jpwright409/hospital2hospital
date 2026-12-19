@@ -91,3 +91,11 @@ Implemented optional product categories, one Product Name/Description field, cat
 Verified existing account Remove uses Auth soft removal and preserves shared reference products, submissions, stock and business history. Personal saved listings, watchlists and profile avatars are intentionally removed; facility owners must transfer ownership before removal. No live accounts were removed during implementation.
 
 Google Workspace ownership verification is a separate DNS-only task. Browser automation could not safely establish the active browser URL, so no DNS/UI settings were changed by the agent. The supplied Google verification token should be added as a separate root TXT record in Vercel, retaining existing mail/DNS records; Google Admin must then verify it. Do not change MX or SPF as part of ownership verification.
+
+## December 19 additional owner requests
+
+Added Export all products (CSV) to Facilitator Dashboard > Product Review. Exports all canonical products, including archived records, with SKU, name, description, category, primary and additional manufacturers, product type, GTIN, reference source, revisions and dates. It is independent of the current search/page and excludes private inventory/user information.
+
+Changed the new-product type label to Reusable/Capital Equipment while preserving the existing capital data value. Added multiple manufacturer selection and new-name suggestions to product submissions, submission review and approved-product editing. Primary manufacturer still defines the canonical SKU; additional names become shared product associations only after facilitator approval. Duplicate approval does not overwrite an existing product's associations. Additional names appear in marketplace details/cards and catalog searches, watchlist matching and export. No global corporate hierarchy is asserted.
+
+The user reported Google domain verification complete, Gmail activated, and Google DKIM added but awaiting verification. No DNS/mail-service settings were changed for this software release.
