@@ -61,6 +61,7 @@ export function AccountMenu({demo=false}:{demo?:boolean}) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef(false);
+  const openedByHover = useRef(false);
   const id = useId();
   const path = usePathname();
   const [access,setAccess]=useState({path:"",allowed:false});
@@ -92,13 +93,13 @@ export function AccountMenu({demo=false}:{demo?:boolean}) {
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
   }
-  return <div ref={menu} className="account-menu" onPointerEnter={e => { if (e.pointerType === "mouse") setOpen(true); }} onPointerLeave={e => { if (e.pointerType === "mouse" && !menu.current?.contains(document.activeElement)) setOpen(false); }}
+  return <div ref={menu} className="account-menu" onPointerEnter={e => { if (e.pointerType === "mouse") { openedByHover.current=true; setOpen(true); } }} onPointerLeave={e => { openedByHover.current=false; if (e.pointerType === "mouse" && !menu.current?.contains(document.activeElement)) setOpen(false); }}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} onKeyDown={e => {
       if (dialog.current?.open) return;
       if (e.key === "Escape") { setOpen(false); trigger.current?.focus(); }
       if (e.key === "ArrowDown" && e.target === trigger.current) { e.preventDefault(); setOpen(true); requestAnimationFrame(() => menu.current?.querySelector("a")?.focus()); }
     }}>
-    <button ref={trigger} type="button" className="button primary header-cta account-menu-trigger" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+    <button ref={trigger} type="button" className="button primary header-cta account-menu-trigger" aria-expanded={open} aria-controls={id} onClick={e => { const keepOpen=e.detail>0&&openedByHover.current;openedByHover.current=false;setOpen(value=>keepOpen?true:!value); }}>
       {profile?.avatar ? <Image src={profile.avatar} alt="" width={24} height={24} unoptimized/> : <span className="account-brand-mark"><Image src={compactLogo} alt="" width={32} height={16} sizes="32px"/></span>}My account <span aria-hidden="true">▾</span>
     </button>
     <div className="account-menu-links" id={id} hidden={!open}>{[["/account","Account home"],["/saved","Saved"],["/inbox","Inbox"],["/dashboard","My Facility"],["/watchlist","Watchlists"],["/account/offers","Pending offers"]].map(([href,label])=><Link key={href} href={href} onClick={()=>setOpen(false)}>{label}</Link>)}{!demo&&access.path===path&&access.allowed&&<Link href="/admin" onClick={()=>setOpen(false)}>Facilitator Dashboard</Link>}{!demo&&<><button type="button" onClick={edit}>Edit profile</button><LogoutForm/></>}</div>
