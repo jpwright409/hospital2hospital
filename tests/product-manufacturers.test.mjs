@@ -59,3 +59,40 @@ test('admin export includes all canonical records and archived products using st
 test('parent manufacturer watchlists match new stock and pending emails recheck current associations',async()=>{
  await as(seller,async()=>{await who(other);await db.query("insert into public.watchlists(name,criteria,email_enabled) values('Parent watch','{\"manufacturer\":\"Parent Company\"}',true)");await who(seller);const id=await submit({...proposal,additional_manufacturer_names:['Parent Company']});await who(admin);const pid=await review(id,1,'approved');await who(seller);await scalar('select public.create_inventory_listing($1,$2,$3)',[fa,{id:pid},{quantity:1,quantity_unit:'each',units_per_package:1,price_usd:10,condition:'New / unopened',inventory_kind:'disposable',sterile:false,single_use:true}]);await who(other);assert.equal(await scalar('select count(*)::int from public.watchlist_matches'),1);await db.exec('reset role');await db.query('delete from public.product_manufacturer_links where product_id=$1',[pid]);await db.exec('set local role service_role');assert.deepEqual(await scalar('select public.claim_email_jobs_v4()'),[]);});
 });
+
+test('House Account editors can submit the reported Bard products without extra manufacturers, beyond the normal daily cap',async()=>{
+ await as(seller,async()=>{
+  await db.exec('reset role');
+  const houseOwner='bab83af2-1fb8-4117-9572-4ba067ce9000';
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'house-fixture@example.test',now())",[houseOwner]);await who(houseOwner);
+  const house=await scalar("select public.onboard_organization(gen_random_uuid(),'House Account','City','TX','hospital','{}',$1)",[registration]);
+  await db.query("update public.facilities set status='approved' where id=$1",[house]);
+  await db.query("insert into public.facility_memberships(facility_id,user_id,role,status) values($1,$2,'inventory_editor','active')",[house,other]);
+  await db.exec('set local role authenticated');await who(other);
+  for(let i=0;i<21;i++)await submit({...proposal,catalog_number:'HOUSE-FIXTURE-'+i,additional_manufacturer_names:[],duplicate_acknowledged:false},house);
+  for(const [catalog_number,name]of[['5F050603CS','LifeStent Vascular Stent System, 5 dia. x 60 mm Length'],['5992025','Ventralight ST Partially Absorbable Mesh with Echo 2 Positioning System, Ellipse, 8 x 10 in.']]){
+   assert.deepEqual(await scalar("select public.product_submission_duplicates($1,'Bard',$2)",[house,catalog_number]),[]);
+   const id=await submit({manufacturer:'Bard',catalog_number,name,category:'General Surgery',description:'',product_kind:'capital',additional_manufacturer_names:[],duplicate_acknowledged:false},house);
+   assert.equal(await submit({manufacturer:'Bard',catalog_number,name,category:'General Surgery',description:'',product_kind:'capital',additional_manufacturer_names:[],duplicate_acknowledged:false},house,id),id);
+  }
+  assert.equal(await scalar('select count(*)::int from public.product_submissions where facility_id=$1',[house]),23);
+ });
+});
+
+test('duplicate preflight works in the transaction mode PostgREST selects for an RPC POST',async()=>{
+ // PostgREST executes STABLE/IMMUTABLE RPCs in READ ONLY transactions, even for
+ // POST. The permission helper takes FOR SHARE locks and needs READ WRITE.
+ const volatility=await scalar("select provolatile from pg_proc where oid='public.product_submission_duplicates(uuid,text,text)'::regprocedure");
+ await db.exec(`begin ${volatility==='v'?'read write':'read only'};set local role authenticated`);
+ await who(seller);
+ try{
+  assert.deepEqual(await scalar("select public.product_submission_duplicates($1,'Bard','5992025')",[fa]),[]);
+  assert.equal(await scalar("select current_setting('transaction_read_only')"),'off');
+ }finally{await db.exec('rollback');}
+});
+
+test('duplicate preflight still denies anonymous, unrelated, viewer, administrator-only and disabled callers',async()=>{
+ for(const user of[other,viewer,admin])await assert.rejects(as(user,()=>scalar("select public.product_submission_duplicates($1,'Bard','5992025')",[fa])),{code:'42501'});
+ await assert.rejects(as(null,()=>scalar("select public.product_submission_duplicates($1,'Bard','5992025')",[fa]),'anon'),{code:'42501'});
+ await as(seller,async()=>{await db.exec('reset role');await db.query('insert into private.account_controls(user_id,disabled) values($1,true)',[seller]);await db.exec('set local role authenticated');await assert.rejects(scalar("select public.product_submission_duplicates($1,'Bard','5992025')",[fa]),{code:'42501'});});
+});
