@@ -77,4 +77,5 @@ test('import operator defaults to no connections and refuses credential pipes or
  const script=new URL('../scripts/crm-import.mjs',import.meta.url);
  const check=spawnSync(process.execPath,[script.pathname.replace(/^\/([A-Za-z]:)/,'$1')],{encoding:'utf8'});assert.equal(check.status,0);assert.match(check.stdout,/no connections or imports/);
  const refused=spawnSync(process.execPath,[script.pathname.replace(/^\/([A-Za-z]:)/,'$1'),'--execute'],{input:'{"token":"do-not-print-this-fixture"}',encoding:'utf8'});assert.equal(refused.status,1);assert.equal((refused.stdout+refused.stderr).includes('do-not-print-this-fixture'),false);
+ const args=spawnSync(process.execPath,[script.pathname.replace(/^\/([A-Za-z]:)/,'$1'),'--token','do-not-print-this-fixture'],{encoding:'utf8'});assert.equal(args.status,1);assert.equal((args.stdout+args.stderr).includes('do-not-print-this-fixture'),false);
 });

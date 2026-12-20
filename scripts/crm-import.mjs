@@ -1,6 +1,8 @@
 // Authorized import-only operator: no application approvals, alerts or identity
 // impersonation. Credentials are accepted solely on hidden terminal stdin.
-if(!process.argv.includes('--execute')){
+if(process.argv.slice(2).some(value=>value!=='--execute')){
+ console.error('Only --execute is supported. Never pass credentials as arguments.');process.exitCode=1;
+}else if(!process.argv.includes('--execute')){
  console.log(JSON.stringify({mode:'configuration only; no connections or imports'}));
 }else if(!process.stdin.isTTY||!process.stdin.setRawMode){
  console.error('Use an interactive terminal; credentials must not be shell arguments or files.');process.exitCode=1;
