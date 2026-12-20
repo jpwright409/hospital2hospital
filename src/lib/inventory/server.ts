@@ -26,9 +26,9 @@ export async function getInventoryListing(id: string): Promise<InventoryListing 
   if (error) throw new Error(inventoryError(error));
   return data;
 }
-export async function catalogProducts(q = "", manufacturerId = ""): Promise<CatalogProduct[]> {
+export async function catalogProducts(q = "", manufacturerId = "", kind = "", category = ""): Promise<CatalogProduct[]> {
   const supabase = await createClient();
-  const {data,error}=await supabase.rpc("catalog_product_options",{p_query:q.slice(0,100),p_manufacturer:manufacturerId||null});
+  const {data,error}=await supabase.rpc("catalog_product_search",{p_query:q.slice(0,100),p_manufacturer:manufacturerId||null,p_kind:kind,p_category:category});
   if(error)throw new Error(inventoryError(error));
   return data as CatalogProduct[];
 }

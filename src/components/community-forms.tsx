@@ -8,7 +8,7 @@ export type Watchlist={id:string;name:string;criteria:Record<string,string>;enab
 export function WatchlistForm({watch,manufacturers,emailReady,priceReady=false,existing=false}:{watch:Watchlist;manufacturers:{id:string;name:string}[];emailReady:boolean;priceReady?:boolean;existing?:boolean}) {
  return <ActionForm action={saveWatchlist} submit={existing ? "Update watchlist" : "Create watchlist"}>
  <input type="hidden" name="id" value={watch.id}/><input type="hidden" name="existing" value={existing ? "yes" : "no"}/>
- <label>Watchlist name<input name="name" required minLength={2} maxLength={120} defaultValue={watch.name}/></label>
+ <label>Watchlist Name (Ex: Bariatric Codes, Dr. Kim’s Pref Card, etc)<input name="name" required minLength={2} maxLength={120} defaultValue={watch.name}/></label>
  <WatchlistSku catalog={watch.criteria.catalog_number??""} manufacturer={watch.criteria.manufacturer??""} manufacturers={manufacturers}/>
  <div className="form-grid"><label>Search words<input name="q" maxLength={200} defaultValue={watch.criteria.q}/></label>
  <label>Procedure<select name="procedure_type" defaultValue={watch.criteria.procedure_type??""}><option value="">Any procedure</option>{procedures.map(p=><option key={p}>{p}</option>)}</select></label>

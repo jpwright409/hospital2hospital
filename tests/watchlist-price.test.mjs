@@ -39,3 +39,49 @@ test('every worker version cancels pending alerts when current price, negotiabil
 test('disabled and unconfirmed accounts cannot save filters; capability is not anonymous',async()=>{
  await db.query('insert into private.account_controls(user_id,disabled) values($1,true)',[other]);await assert.rejects(as(other,()=>watch({min_price:'0'})),{code:'42501'});await db.query('delete from private.account_controls where user_id=$1',[other]);await db.query('update auth.users set email_confirmed_at=null where id=$1',[other]);await assert.rejects(as(other,()=>watch({min_price:'0'})),{code:'42501'});await as(buyer,async()=>assert.equal(await scalar('select public.watchlist_price_filters_available()'),true));await assert.rejects(as(null,()=>scalar('select public.watchlist_price_filters_available()'),'anon'),{code:'42501'});
 });
+
+const productId=maker=>scalar('select p.id from public.products p join public.manufacturers m on m.id=p.manufacturer_id where m.name=$1 and p.catalog_number=$2',[maker,'SHARED-SKU']);
+const saveGroup=(id,revision,items,name='Surgical preference list')=>scalar('select public.save_watchlist_group($1,$2,$3,$4,true,true)',[id,revision,name,items]);
+test('grouped watchlists preserve ownership, reject stale changes, retry identically and protect delete revisions',async()=>{
+ const p1=await productId('Watch Reference');await db.query('update auth.users set email_confirmed_at=now() where id=$1',[other]);
+ await as(buyer,async()=>{
+  const id=randomUUID(),items=[{product_id:p1,min_price:'0',max_price:'100',negotiable:'yes'}];
+  const first=await saveGroup(id,0,items);assert.equal(first.revision,1);assert.deepEqual(first.criteria,{items});
+  assert.equal((await saveGroup(id,0,items)).revision,1);
+  const changed=await saveGroup(id,1,items,'Updated name');assert.equal(changed.revision,2);
+  await assert.rejects(db.query('select public.save_watchlist_group($1,1,$2,$3,true,true)',[id,'Stale name',items]),{code:'22023'});
+ });
+ await as(buyer,async()=>{const id=randomUUID(),items=[{product_id:p1}];await saveGroup(id,0,items);await db.query("select set_config('request.jwt.claim.sub',$1,true)",[other]);assert.equal(await scalar('select count(*)::int from public.watchlists where id=$1',[id]),0);await assert.rejects(saveGroup(id,1,items),{code:'42501'});});
+ await as(buyer,async()=>{const id=randomUUID();await saveGroup(id,0,[{product_id:p1}]);await assert.rejects(db.query('select public.delete_watchlist_group($1,0)',[id]),{code:'22023'});});
+ await as(buyer,async()=>{const id=randomUUID();await saveGroup(id,0,[{product_id:p1}]);await db.query('select public.delete_watchlist_group($1,1)',[id]);assert.equal(await scalar('select count(*)::int from public.watchlists where id=$1',[id]),0);});
+ await assert.rejects(as(null,()=>saveGroup(randomUUID(),0,[{product_id:p1}]),'anon'),{code:'42501'});
+});
+test('group item validation rejects duplicate/unknown products, mixed criteria, malformed prices and quota overflow',async()=>{
+ const pid=await productId('Watch Reference');
+ for(const criteria of[{items:[]},{items:'bad'},{items:[null]},{items:[{product_id:pid},{product_id:pid}]},{items:[{product_id:randomUUID()}]},{items:[{product_id:pid,max_price:'1e2'}]},{items:[{product_id:pid,recipient:'forged@example.test'}]},{items:[{product_id:pid}],q:'mixed'},{items:Array.from({length:101},()=>({product_id:pid}))}])await assert.rejects(as(buyer,()=>watch(criteria)),{code:'22023'});
+ await as(buyer,async()=>{for(let n=0;n<20;n++)await saveGroup(randomUUID(),0,[{product_id:pid}]);await assert.rejects(saveGroup(randomUUID(),0,[{product_id:pid}]),{code:'22023'});});
+});
+test('multiple exact SKUs match with independent inclusive prices and negotiability, without retrospective fanout',async()=>{
+ const p1=await productId('Watch Reference'),p2=await productId('Other Reference');
+ await as(buyer,async()=>{const id=randomUUID();await saveGroup(id,0,[{product_id:p1,min_price:'50',max_price:'100',negotiable:'yes'},{product_id:p2,max_price:'25'}]);assert.equal(await scalar('select count(*)::int from public.watchlist_matches where watchlist_id=$1',[id]),0);
+  await db.query("select set_config('request.jwt.claim.sub',$1,true)",[seller]);
+  const expected=[await create('50'),await create('100'),await create('25',false,{...product,manufacturer:'Other Reference'})];await create('49');await create('75',false);await create('26',true,{...product,manufacturer:'Other Reference'});
+  await db.query("select set_config('request.jwt.claim.sub',$1,true)",[buyer]);assert.deepEqual((await db.query('select listing_id from public.watchlist_matches where watchlist_id=$1',[id])).rows.map(r=>r.listing_id).sort(),expected.sort());
+ });
+});
+test('all worker generations recheck removed SKU and changed per-SKU settings before email delivery',async()=>{
+ const p1=await productId('Watch Reference'),p2=await productId('Other Reference');
+ for(const rpc of['claim_email_jobs','claim_email_jobs_v2','claim_email_jobs_v3','claim_email_jobs_v4'])for(const change of['remove','price'])await as(buyer,async()=>{
+  const id=randomUUID();await saveGroup(id,0,[{product_id:p1,max_price:'100'},{product_id:p2}]);await db.query("select set_config('request.jwt.claim.sub',$1,true)",[seller]);const listing=await create('75');await db.query("select set_config('request.jwt.claim.sub',$1,true)",[buyer]);await saveGroup(id,1,change==='remove'?[{product_id:p2}]:[{product_id:p1,max_price:'50'},{product_id:p2}]);await db.exec('set local role service_role');assert.equal((await scalar('select public.'+rpc+'()')).length,0);await db.exec('reset role');assert.equal(await scalar('select state from private.email_jobs where listing_id=$1',[listing]),'cancelled');
+ });
+});
+test('catalog search finds tokenized names and associated manufacturers with bounded reference-only filters',async()=>{
+ await db.exec('begin');try{
+  const pid=await productId('Watch Reference'),extra=await scalar("insert into public.manufacturers(name) values('Associated Watch Brand') returning id");await db.query('insert into public.product_manufacturer_links(product_id,manufacturer_id) values($1,$2)',[pid,extra]);
+  await db.exec('set local role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,true)",[buyer]);
+  for(const [query,maker,kind,category,count] of[['Watch equipment',null,'','',2],['Associated Watch',extra,'capital','Equipment',1],['SHARED-SKU',extra,'disposable','',0],['SHARED-SKU',null,'','Other category',0]]){
+   const found=await scalar('select public.catalog_product_search($1,$2,$3,$4)',[query,maker,kind,category]);assert.equal(found.length,count);for(const row of found){assert.equal(row.facility_id,undefined);assert.equal(row.quantity,undefined);}
+  }
+  const makers=await scalar('select public.catalog_product_manufacturers($1)',[pid]);assert.equal(makers.length,2);assert.equal(makers[0].primary,true);
+ }finally{await db.exec('rollback');}
+});

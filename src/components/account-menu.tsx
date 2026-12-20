@@ -50,7 +50,7 @@ function ProfileEditor({ profile, close, busy, saved }: { profile: Profile; clos
   </form>;
 }
 
-export function AccountMenu() {
+export function AccountMenu({demo=false}:{demo?:boolean}) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState(0);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -63,13 +63,24 @@ export function AccountMenu() {
   const pending = useRef(false);
   const id = useId();
   const path = usePathname();
+  const [access,setAccess]=useState({path:"",allowed:false});
+  useEffect(()=>{
+    if(demo)return;
+    let stopped=false;let request:AbortController|null=null;
+    async function refresh(){request?.abort();const current=new AbortController();request=current;
+      try{const response=await fetch("/api/facilitator-access",{cache:"no-store",signal:current.signal});const result=await response.json();if(!stopped&&!current.signal.aborted)setAccess({path,allowed:response.ok&&result.isPlatformAdministrator===true});}
+      catch{if(!stopped&&!current.signal.aborted)setAccess({path,allowed:false});}}
+    const visible=()=>{if(document.visibilityState==="visible")void refresh();};void refresh();window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
+    return()=>{stopped=true;request?.abort();window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);};
+  },[path,demo]);
   useEffect(() => {
+    if(demo)return;
     const controller = new AbortController();
     fetch("/api/profile", { cache: "no-store", signal: controller.signal }).then(async response => {
       const result = await response.json(); if (response.ok) setProfile(result.profile); else setProfile(null);
     }).catch(() => {});
     return () => controller.abort();
-  }, [path, notice]);
+  }, [path, notice, demo]);
   async function edit() {
     setOpen(false); setLoading(true); setError(""); setNotice("");
     dialog.current?.showModal();
@@ -90,7 +101,7 @@ export function AccountMenu() {
     <button ref={trigger} type="button" className="button primary header-cta account-menu-trigger" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
       {profile?.avatar ? <Image src={profile.avatar} alt="" width={24} height={24} unoptimized/> : <span className="account-brand-mark"><Image src={compactLogo} alt="" width={32} height={16} sizes="32px"/></span>}My account <span aria-hidden="true">▾</span>
     </button>
-    <div className="account-menu-links" id={id} hidden={!open}><Link href="/account" onClick={() => setOpen(false)}>Account home</Link><button type="button" onClick={edit}>Edit profile</button><LogoutForm/></div>
+    <div className="account-menu-links" id={id} hidden={!open}>{[["/account","Account home"],["/saved","Saved"],["/inbox","Inbox"],["/dashboard","My Facility"],["/watchlist","Watchlists"],["/account/offers","Pending offers"]].map(([href,label])=><Link key={href} href={href} onClick={()=>setOpen(false)}>{label}</Link>)}{!demo&&access.path===path&&access.allowed&&<Link href="/admin" onClick={()=>setOpen(false)}>Facilitator Dashboard</Link>}{!demo&&<><button type="button" onClick={edit}>Edit profile</button><LogoutForm/></>}</div>
     <span className="sr-only" role="status">{notice}</span>
     <dialog ref={dialog} className="profile-dialog" aria-label="Edit profile" onClose={() => trigger.current?.focus()} onCancel={e => { if (pending.current) e.preventDefault(); }}>
       {loading ? <><p role="status">Loading your profile…</p><button className="button secondary" onClick={() => dialog.current?.close()}>Cancel</button></> : error ? <><p className="error" role="alert">{error}</p><div className="profile-dialog-actions"><button className="button primary" onClick={edit}>Retry</button><button className="button secondary" onClick={() => dialog.current?.close()}>Cancel</button></div></> : profile && <ProfileEditor key={session} profile={profile} close={() => dialog.current?.close()} busy={value => { pending.current = value; }} saved={() => setNotice("Profile changes saved.")}/>}

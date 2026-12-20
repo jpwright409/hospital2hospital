@@ -7,7 +7,6 @@ const tabs=[
   ["/admin/products","Product approvals"],
   ["/admin/catalog","Product Review"],
   ["/admin/listings","Current Marketplace Listings"],
-  ["/admin/featured","Featured listing review"],
   ["/admin/support","Support tickets"],
   ["/admin/users","Users"],
 ];

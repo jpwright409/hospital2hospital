@@ -34,3 +34,30 @@ export async function referFacility(_s:ActionState,form:FormData):Promise<Action
  if(error) return {error:serviceError(error)};
  return {success:"Invitation queued for email delivery. The recipient will register and complete normal facility approval; this invitation grants no membership or privileges."};
 }
+
+export async function saveWatchlistGroup(_s:ActionState,form:FormData):Promise<ActionState> {
+ const {supabase}=await requireUser();const id=field(form,"id"),revision=Number(field(form,"revision"));
+ if(!validUuid(id)||!/^\d+$/.test(field(form,"revision"))||!Number.isSafeInteger(revision))return {error:"Refresh the watchlist before saving."};
+ let items:unknown;
+ try{const raw=field(form,"items");if(raw.length>40000)throw Error();items=JSON.parse(raw);}catch{return {error:"Choose valid catalog products."};}
+ if(!Array.isArray(items)||items.length<1||items.length>100)return {error:"Add between 1 and 100 SKUs to your watchlist."};
+ const seen=new Set<string>();
+ for(const item of items){
+  if(!item||typeof item!=="object"||Array.isArray(item)||Object.keys(item).some(k=>!["product_id","min_price","max_price","negotiable"].includes(k))||Object.values(item).some(v=>typeof v!=="string")||!validUuid(item.product_id)||seen.has(item.product_id))return {error:"Choose distinct approved catalog products."};
+  seen.add(item.product_id);
+  for(const k of ["min_price","max_price"])if(k in item&&(!/^\d{1,10}(\.\d{1,2})?$/.test(item[k])||Number(item[k])>9999999999.99))return {error:"Enter valid USD prices with at most two decimal places."};
+  if(item.min_price&&item.max_price&&Number(item.min_price)>Number(item.max_price))return {error:"Minimum price must not exceed maximum price."};
+  if("negotiable" in item&&item.negotiable!=="yes")return {error:"Choose a valid negotiable setting."};
+ }
+ const email=form.get("email_enabled")==="yes";
+ if(email&&!emailDeliveryConfigured())return {error:"Email delivery is not configured. Uncheck email alerts to save."};
+ const {error}=await supabase.rpc("save_watchlist_group",{p_id:id,p_revision:revision,p_name:field(form,"name"),p_items:items,p_enabled:form.get("enabled")==="yes",p_email_enabled:email});
+ if(error)return {error:serviceError(error)};
+ revalidatePath("/watchlist");return {success:"Watchlist saved. New listings matching any selected SKU and its price settings will appear here."};
+}
+export async function deleteWatchlistGroup(_s:ActionState,form:FormData):Promise<ActionState> {
+ const {supabase}=await requireUser();const id=field(form,"id"),revision=Number(field(form,"revision"));
+ if(!validUuid(id)||!/^\d+$/.test(field(form,"revision"))||!Number.isSafeInteger(revision)||form.get("confirm")!=="yes")return {error:"Confirm removal of this watchlist."};
+ const {error}=await supabase.rpc("delete_watchlist_group",{p_id:id,p_revision:revision});if(error)return {error:serviceError(error)};
+ revalidatePath("/watchlist");return {success:"Watchlist and its queued email alerts removed."};
+}
