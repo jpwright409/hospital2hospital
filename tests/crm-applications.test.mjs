@@ -6,6 +6,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {installStorageContract} from './helpers/storage.mjs';
 import {emailPayload} from '../scripts/email-delivery.mjs';
 import {runApplicationAlerts} from '../scripts/crm-alert-runner.mjs';
+import {spawnSync} from 'node:child_process';
 const db=new PGlite(),token='a'.repeat(64),[paul,conner,nick,owner]=Array.from({length:4},randomUUID);
 const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
 const who=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id??'']);
@@ -71,4 +72,9 @@ test('disabling an alert recipient immediately suppresses queued delivery',async
  await as('postgres',async()=>{
   await db.query('insert into private.account_controls(user_id,disabled) values($1,true)',[conner]);await db.exec('set local role service_role');const jobs=await scalar('select public.claim_crm_application_alerts()');assert.ok(jobs.every(job=>job.recipient==='paul@babursolutions.com'));await db.exec('reset role');assert.equal(await scalar("select count(*)::int from private.crm_application_alerts where recipient='conner@babursolutions.com' and state='cancelled'"),2);
  });
+});
+test('import operator defaults to no connections and refuses credential pipes or command arguments',()=>{
+ const script=new URL('../scripts/crm-import.mjs',import.meta.url);
+ const check=spawnSync(process.execPath,[script.pathname.replace(/^\/([A-Za-z]:)/,'$1')],{encoding:'utf8'});assert.equal(check.status,0);assert.match(check.stdout,/no connections or imports/);
+ const refused=spawnSync(process.execPath,[script.pathname.replace(/^\/([A-Za-z]:)/,'$1'),'--execute'],{input:'{"token":"do-not-print-this-fixture"}',encoding:'utf8'});assert.equal(refused.status,1);assert.equal((refused.stdout+refused.stderr).includes('do-not-print-this-fixture'),false);
 });
