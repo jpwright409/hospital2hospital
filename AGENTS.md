@@ -10,6 +10,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Hospital2Hospital development
 
+## CRM application integration (032)
+
+- The owner authorized synchronization of existing/new organization applications into Babur Solutions CRM, alerts to conner@babursolutions.com and paul@babursolutions.com only, and phased working CRM approvals. Ordinary account/facility clients remain publishable-only. The isolated CRM capability is a random 256-bit server secret, with only its SHA-256 hash in private.crm_credentials. It is not a Supabase privileged key; never expose it to browser code, logs, source, or documents.
+- Only scoped anon RPCs crm_access, crm_applications_page and crm_review_application accept this capability. All require a live confirmed enabled H2H platform administrator from the exact two-email allowlist. The CRM derives its actor from Sites trusted identity and its live app_users role, never browser fields. Preserve stale revision, pending-only decision, proof, audit, idempotency and applicant-email checks. No automatic role grants or caller-UID impersonation.
+- Historical import is read-only in H2H and sends no retrospective alerts. New actual organization applications queue fixed-recipient alerts transactionally; scripts/crm-alert-worker.mjs uses the existing dedicated email worker credential and main-only workflow. Default invocation does not connect/send. No real application decisions are authorized as implementation tests.
+- CRM records remain separate from general CRM clients, keyed by immutable H2H facility ID. Refresh/import reconciles bounded UUID pages, including old status changes; older cached revisions cannot replace newer decisions. Private proof stays behind existing H2H facilitator access. No Storage paths or document URLs are synced.
+
 - Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4. Use the installed Next.js docs linked above before changing routing or rendering.
 - Scope: free B2B facility connection marketplace. Homepage, catalog search/filters, listing detail, saved listings, seller dashboard, create/edit listings, and facility purchase-offer coordination. No payments, carts, carrier APIs, label purchases or fees. Shipping is a manual external-carrier handoff.
 - Demo facilities and stock are fictional; connected onboarding records are separate account data. Workbook product examples are catalog references, not available inventory. Inquiries are local demo records, never delivered. Connected mode implements confirmed-email accounts and manually approved facilities; demo mode has no authentication. Connected inventory is Supabase-backed; Phase 3 adds private listing photos and facility conversations.

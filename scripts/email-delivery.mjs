@@ -2,6 +2,10 @@
 export function emailPayload(job, { from, siteUrl }) {
  const origin=new URL(siteUrl);if(!['http:','https:'].includes(origin.protocol) || origin.username || origin.password) throw new Error('Invalid site URL.');
  const base=origin.origin;
+ if(job.kind==='application_received'){
+  if(!['conner@babursolutions.com','paul@babursolutions.com'].includes(job.recipient))throw new Error('Application recipient is not allowed.');
+  return {from,to:[job.recipient],subject:'New Hospital2Hospital organization application',text:`A new organization application has been submitted: ${job.payload.facility}\n\nReview applications in Babur Solutions CRM: https://crm.babursolutions.com/?view=h2h\n\nSign in with your authorized reviewer account. H2H remains the authoritative application record.`};
+ }
  if(job.kind==='referral') return {from,to:[job.recipient],subject:'An invitation to Hospital2Hospital',
   text:`${job.payload.first_name ? `Hello ${job.payload.first_name} ${job.payload.last_name || ''},\n\n` : ''}${job.payload.referrer || 'A colleague'} from ${job.payload.facility} is inviting you to join Hospital2Hospital's no-cost marketplace.\n\nConnect with healthcare facilities that have excess surgical supplies and equipment.\nRegister: ${base}/auth/register\n\nRegistration and facility approval are required. This invitation does not grant facility membership. If you are not interested, no action is required. We will not add you to a mailing list.`};
  if(job.kind==='facility_approved') return {from,to:[job.recipient],subject:'Your facility has been verified - Hospital2Hospital',text:`Your facility, ${job.payload.facility}, has been verified. You can now participate in the Hospital2Hospital marketplace.\n\nBrowse inventory: ${base}/marketplace\nManage your facility: ${base}/account\n\nSign in with your confirmed account to get started.`};
