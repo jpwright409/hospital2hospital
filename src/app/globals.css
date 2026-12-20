@@ -320,9 +320,10 @@
 .manufacturer-options .button,.manufacturer-add.button{max-width:100%;white-space:normal;overflow-wrap:anywhere}.manufacturer-chips li span{min-width:0}
 
 /* Shared navigation and compact grouped watchlists. */
-.header .header-primary-nav{display:flex;align-items:center;justify-content:center;flex:1;gap:clamp(10px,1.4vw,24px);flex-wrap:wrap}
-.header .header-primary-nav a{font-size:14px;white-space:nowrap;padding:10px 0;min-height:44px;display:inline-flex;align-items:center}
-.header .header-inner{gap:20px}
+.header .header-primary-nav{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;gap:clamp(10px,1.1vw,18px);flex-wrap:nowrap;order:0;width:auto;border:0;padding:0}
+.header .header-primary-nav a{font-size:13px;white-space:nowrap;padding:10px 0;min-height:44px;display:inline-flex;align-items:center}
+.header .header-inner{width:min(1480px,calc(100% - 48px));min-height:76px;padding:12px 0;gap:16px;flex-wrap:nowrap}
+.header .brand-words-logo{width:clamp(200px,21vw,280px)}
 .header .header-account-actions{flex-shrink:0;margin-left:0}
 .account-menu-links a,.account-menu-links>button{font-size:14px}
 .marketplace-heading{grid-template-columns:1fr}
@@ -358,7 +359,7 @@
 .watch-delete summary,.legacy-convert summary{cursor:pointer;color:var(--teal);font-weight:600}
 .watch-delete .account-form{margin-top:16px}
 .watch-delete .account-form>button{background:#a32929}
-@media(max-width:1400px){.header .header-inner{flex-wrap:wrap}.header .header-primary-nav{order:3;flex-basis:100%;justify-content:center}.header .header-account-actions{margin-left:auto}}
+@media(max-width:1000px){.header .header-inner{flex-wrap:wrap}.header .header-primary-nav{order:3;flex-basis:100%;justify-content:center}.header .header-account-actions{margin-left:auto}}
 @media(max-width:600px){.header .header-primary-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.header .header-primary-nav a{justify-content:center;font-size:12px;text-align:center}.watch-sku-dialog .watch-search-filters{grid-template-columns:1fr}.watch-sku-list li{align-items:flex-start;flex-direction:column;gap:8px}.watch-group>summary{padding:18px 16px;flex-wrap:wrap}.watch-group>summary small{flex-basis:100%;padding-left:20px}.watch-group-body{padding:0 16px 20px}.watch-sku-heading{align-items:flex-start}}
 
 .contact-page .panel h2:not(:first-child){margin-top:26px}.contact-page .panel p{line-height:1.7;margin:12px 0}
@@ -366,3 +367,6 @@
 .watch-sku-dialog .watch-catalog-results label{flex-direction:row;align-items:center}
 .watch-sku-dialog .dialog-close{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--white);font-size:22px}
 .watch-sku-dialog .text-link,.watch-sku-actions .text-link{border:0;background:transparent;padding:8px 0;min-height:40px;color:var(--primary);font-weight:600;text-align:left}
+
+@media(max-width:500px){.header .header-inner{width:calc(100% - 32px)}.header .brand-words-logo{width:160px}}
+@media(max-width:360px){.header .brand-words-logo{width:140px}}
